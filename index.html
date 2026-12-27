@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F3EEE3" />
+    <meta
+      name="description"
+      content="Hafta Tahtası: Pazartesiden pazara, 06:00–24:00 arası her saati planla, aktivitelerini yaz, tamamladıkça işaretle. Otomatik kaydedilir."
+    />
+    <title>Hafta Tahtası — Yedi gün, on sekiz saat, tek tahta</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body>
+    <a class="skip-link" href="#tahta">Tahtaya geç</a>
+
+    <!-- İkon kütüphanesi -->
+    <svg class="sprite" aria-hidden="true" width="0" height="0" focusable="false">
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M5 12.5l4.4 4.4L19 7.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24">
+        <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 24 24">
+        <path d="M19.5 12h-15M11 5.5L4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 24 24">
+        <path d="M12 4.5v15M5.5 13L12 19.5 18.5 13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24">
+        <path d="M4 7h16M9.5 7V4.2h5V7M6.8 7l.9 12.3h8.6L17.2 7M10 10.7v5.2M14 10.7v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.1" />
+        <path d="M9.4 9.4a2.7 2.7 0 1 1 4.4 2.1c-.9.7-1.8 1.2-1.8 2.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+        <circle cx="12" cy="17.2" r="1.25" fill="currentColor" />
+      </symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24">
+        <path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor" />
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24">
+        <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M3.5 9.5h17M9 9.5v10M15 9.5v10" fill="none" stroke="currentColor" stroke-width="1.8" />
+      </symbol>
+    </svg>
+
+    <!-- Üst şerit -->
+    <header class="topbar" id="top">
+      <div class="topbar-inner">
+        <a class="brand" href="#top" aria-label="Hafta Tahtası, sayfa başı">
+          <span class="brand-mark" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </span>
+          <span class="brand-name">hafta tahtası<span>.</span></span>
+        </a>
+        <p class="topbar-note topbar-note-a">Haftalık plan<br />kâğıt kadar hafif</p>
+        <p class="topbar-note topbar-note-b">Pzt–Paz · 06:00–24:00<br />Her saat bir tuğla</p>
+        <p class="topbar-note topbar-note-c">Sürüm 1.0<br />Hep taslak</p>
+        <div class="topbar-action">
+          <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPop">
+            <span>Menü</span>
+            <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <div class="menu-pop" id="menuPop" hidden>
+            <p class="menu-meta" id="menuMeta">Bu tarayıcıda 0 hafta kayıtlı</p>
+            <button class="menu-item" type="button" data-menu="guide">
+              <span class="menu-item-icon"><svg><use href="#i-help"></use></svg></span>
+              <span><b>Nasıl çalışır?</b><small>Üç adımda haftalık tahta</small></span>
+            </button>
+            <button class="menu-item" type="button" data-menu="export">
+              <span class="menu-item-icon"><svg><use href="#i-download"></use></svg></span>
+              <span><b>Verileri dışa aktar</b><small>Tüm haftaları JSON olarak indir</small></span>
+            </button>
+            <button class="menu-item" type="button" data-menu="import">
+              <span class="menu-item-icon"><svg><use href="#i-upload"></use></svg></span>
+              <span><b>Verileri içe aktar</b><small>Daha önce aldığın yedeği yükle</small></span>
+            </button>
+            <hr class="menu-rule" />
+            <button class="menu-item menu-item-danger" type="button" data-menu="clear">
+              <span class="menu-item-icon"><svg><use href="#i-trash"></use></svg></span>
+              <span><b>Bu haftayı temizle</b><small>Yalnızca görünen haftayı sil</small></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-copy">
+          <div class="hero-kicker">
+            <span class="tag">Haftalık plan</span>
+            <svg class="kicker-star" aria-hidden="true"><use href="#i-spark"></use></svg>
+            <span class="hand-note">kâğıt kadar hafif, saat kadar net</span>
+          </div>
+          <h1 id="heroTitle">Yedi gün.<br />On sekiz saat.<br /><span class="h1-accent">Tek tahta.</span></h1>
+          <p class="hero-lead">
+            Pazartesiden pazara, 06:00'dan 24:00'e ne yapacaksan yaz. Bir saati tıkla ya da birkaç saati sürükleyip boya; aktiviteni yaz, tamamladıkça işaretle. Kaldığın yer otomatik kaydedilir.
+          </p>
+          <div class="hero-actions">
+            <button class="btn btn-ink" id="heroStart" type="button">
+              Planlamaya başla
+              <svg aria-hidden="true"><use href="#i-arrow-down"></use></svg>
+            </button>
+            <a class="text-link" href="#nasil">Nasıl çalışır?</a>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-hidden="true">
+          <svg viewBox="0 0 560 420" role="presentation">
+            <!-- arka plan yıldızı -->
+            <polygon
+              points="300.0,41.0 334.2,78.5 382.5,63.1 393.3,112.7 442.9,123.5 427.5,171.8 465.0,206.0 427.5,240.2 442.9,288.5 393.3,299.3 382.5,348.9 334.2,333.5 300.0,371.0 265.8,333.5 217.5,348.9 206.7,299.3 157.1,288.5 172.5,240.2 135.0,206.0 172.5,171.8 157.1,123.5 206.7,112.7 217.5,63.1 265.8,78.5"
+              fill="#F5D273"
+              opacity="0.72"
+            />
+
+            <!-- yıldızlar ve noktalar -->
+            <g class="art-float art-float-a">
+              <g transform="translate(432 44) rotate(10)">
+                <path d="M0 -17 L4.2 -4.2 L17 0 L4.2 4.2 L0 17 L-4.2 4.2 L-17 0 L-4.2 -4.2 Z" fill="#E75A2C" stroke="#171512" stroke-width="2.4" stroke-linejoin="round" />
+              </g>
+            </g>
+            <g transform="translate(524 42) rotate(14)">
+              <path d="M0 -13 L12 0 L0 13 L-12 0 Z" fill="#3E8FDB" stroke="#171512" stroke-width="2.4" stroke-linejoin="round" />
+            </g>
+            <g class="art-float art-float-b">
+              <g transform="translate(492 74) rotate(9) scale(1.05)">
+                <path d="M0 9 C-5 1 -19 2 -19 14 C-19 24 -3 33 0 36 C3 33 19 24 19 14 C19 2 5 1 0 9 Z" fill="#EA8FAE" stroke="#171512" stroke-width="2.5" stroke-linejoin="round" />
+              </g>
+            </g>
+            <path d="M30 244 l10 0 M35 239 l0 10" stroke="#171512" stroke-width="3" stroke-linecap="round" />
+            <circle cx="40" cy="196" r="5" fill="#3E8FDB" stroke="#171512" stroke-width="2" />
+            <path d="M506 332 l14 0 M513 325 l0 14" stroke="#E75A2C" stroke-width="4" stroke-linecap="round" />
+            <circle cx="456" cy="396" r="5" fill="#EA8FAE" stroke="#171512" stroke-width="2" />
+
+            <!-- saat -->
+            <g class="art-float art-float-c">
+              <circle cx="58" cy="80" r="15" fill="#E75A2C" stroke="#171512" stroke-width="3" />
+              <circle cx="126" cy="80" r="15" fill="#E75A2C" stroke="#171512" stroke-width="3" />
+              <path d="M66 152 L54 170 M120 152 L134 170" stroke="#171512" stroke-width="6" stroke-linecap="round" />
+              <circle cx="92" cy="118" r="54" fill="#F4BE3F" stroke="#171512" stroke-width="3.4" />
+              <circle cx="92" cy="118" r="41" fill="#F8F4EB" stroke="#171512" stroke-width="2.8" />
+              <path d="M92 84 v6 M92 146 v6 M58 118 h6 M120 118 h6" stroke="#171512" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M92 118 L92 91" stroke="#171512" stroke-width="4" stroke-linecap="round" />
+              <path d="M92 118 L113 132" stroke="#171512" stroke-width="5" stroke-linecap="round" />
+              <circle cx="92" cy="118" r="5.5" fill="#E75A2C" stroke="#171512" stroke-width="2.4" />
+            </g>
+
+            <!-- haftalık tahta kartı -->
+            <g transform="rotate(-3 290 196)">
+              <rect x="156" y="64" width="284" height="278" rx="16" fill="#171512" />
+              <rect x="148" y="56" width="284" height="278" rx="16" fill="#FBF7EE" stroke="#171512" stroke-width="2.8" />
+              <text x="166" y="87" font-family="Anton, Impact, sans-serif" font-size="19" letter-spacing="0.3" fill="#171512">HAFTA TAHTASI</text>
+              <text x="414" y="85" text-anchor="end" font-family="'Space Mono', monospace" font-size="7.5" font-weight="700" letter-spacing="0.6" fill="#4A463E">53. HAFTA</text>
+              <path d="M166 97 H414" stroke="#171512" stroke-width="1.6" />
+
+              <!-- mini takvim -->
+              <g font-family="'Space Mono', monospace" font-weight="700" font-size="7" fill="#4A463E" text-anchor="middle">
+                <text x="182" y="113">PZT</text>
+                <text x="218" y="113">SAL</text>
+                <text x="254" y="113">ÇAR</text>
+                <text x="290" y="113">PER</text>
+                <text x="326" y="113">CUM</text>
+                <text x="362" y="113">CMT</text>
+                <text x="398" y="113">PAZ</text>
+              </g>
+              <rect x="164" y="122" width="252" height="175" fill="#F3EEE3" stroke="#171512" stroke-width="2" />
+              <g stroke="#171512" stroke-opacity="0.24" stroke-width="1">
+                <path d="M200 122 V297 M236 122 V297 M272 122 V297 M308 122 V297 M344 122 V297 M380 122 V297" />
+                <path d="M164 157 H416 M164 192 H416 M164 227 H416 M164 262 H416" />
+              </g>
+
+              <!-- mini aktivite blokları -->
+              <g stroke="#171512" stroke-width="1.6">
+                <rect x="166" y="158.5" width="32" height="67" rx="5" fill="#E75A2C" />
+                <rect x="202" y="193.5" width="32" height="67" rx="5" fill="#F4BE3F" />
+                <rect x="238" y="123.5" width="32" height="67" rx="5" fill="#3E8FDB" />
+                <rect x="274" y="193.5" width="32" height="102" rx="5" fill="#55A276" />
+                <rect x="310" y="158.5" width="32" height="32" rx="5" fill="#EA8FAE" />
+                <rect x="310" y="228.5" width="32" height="32" rx="5" fill="#D9CFBE" />
+                <rect x="346" y="123.5" width="32" height="67" rx="5" fill="#171512" />
+                <rect x="382" y="193.5" width="32" height="67" rx="5" fill="#B7A3E0" />
+              </g>
+              <g fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M175 192 l5 5 9 -11" stroke="#FBF7EE" />
+                <path d="M247 161 l5 5 9 -11" stroke="#171512" />
+                <path d="M355 161 l5 5 9 -11" stroke="#FBF7EE" />
+                <path d="M391 229 l5 5 9 -11" stroke="#171512" />
+              </g>
+
+              <!-- kart alt bilgisi -->
+              <text x="165" y="318" font-family="'Space Mono', monospace" font-size="7.5" font-weight="700" fill="#171512">11 / 18 SAAT DOLU</text>
+              <rect x="286" y="310" width="128" height="9" rx="4.5" fill="#E3DAC9" stroke="#171512" stroke-width="1.5" />
+              <rect x="286" y="310" width="78" height="9" rx="4.5" fill="#E75A2C" stroke="#171512" stroke-width="1.5" />
+            </g>
+
+            <!-- bant -->
+            <g transform="rotate(-5 252 50)">
+              <rect x="208" y="36" width="88" height="25" rx="3" fill="#F4BE3F" fill-opacity="0.92" stroke="#171512" stroke-width="1.8" />
+              <path d="M220 40 L214 57 M284 40 L278 57" stroke="#171512" stroke-opacity="0.14" />
+            </g>
+
+            <!-- kahve kupası -->
+            <g class="art-float art-float-b">
+              <path d="M70 282 c-6 -9 7 -13 1 -23 M86 280 c-6 -9 7 -13 1 -23 M102 282 c-6 -9 7 -13 1 -23" fill="none" stroke="#171512" stroke-width="2.6" stroke-linecap="round" />
+              <path d="M120 302 h11 a16 16 0 0 1 0 32 h-11" fill="none" stroke="#171512" stroke-width="4.5" />
+              <rect x="52" y="288" width="72" height="66" rx="15" fill="#EA8FAE" stroke="#171512" stroke-width="3.2" />
+              <path d="M62 322 h52" stroke="#171512" stroke-width="1.6" stroke-opacity="0.28" />
+              <circle cx="76" cy="310" r="2.8" fill="#171512" />
+              <circle cx="98" cy="310" r="2.8" fill="#171512" />
+              <path d="M77 323 q10 11 20 0" fill="none" stroke="#171512" stroke-width="2.8" stroke-linecap="round" />
+              <path d="M52 358 h74" stroke="#171512" stroke-width="3.2" stroke-linecap="round" />
+            </g>
+
+            <!-- kalem -->
+            <g transform="translate(406 334) rotate(-28)">
+              <rect x="0" y="0" width="23" height="28" rx="7" fill="#EA8FAE" stroke="#171512" stroke-width="2.8" />
+              <rect x="22" y="0" width="10" height="28" fill="#E3DAC9" stroke="#171512" stroke-width="2.8" />
+              <rect x="32" y="0" width="82" height="28" fill="#55A276" stroke="#171512" stroke-width="2.8" />
+              <path d="M42 8 H102" stroke="#FBF7EE" stroke-width="3.2" stroke-linecap="round" stroke-opacity="0.55" />
+              <path d="M114 0 L143 14 L114 28 Z" fill="#F7DDAE" stroke="#171512" stroke-width="2.8" stroke-linejoin="round" />
+              <path d="M134 9.7 L143 14 L134 18.3 Z" fill="#171512" />
+            </g>
+
+            <!-- yeşil onay çıkartması -->
+            <g transform="rotate(-8 140 362)">
+              <circle cx="140" cy="362" r="23" fill="#55A276" stroke="#171512" stroke-width="3" />
+              <path d="M129 362 l8 8 15 -17" fill="none" stroke="#FBF7EE" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
+
+            <!-- bugün etiketi -->
+            <g transform="rotate(6 474 246)">
+              <rect x="418" y="224" width="116" height="40" rx="20" fill="#3E8FDB" stroke="#171512" stroke-width="2.8" />
+              <circle cx="438" cy="244" r="9" fill="#FBF7EE" stroke="#171512" stroke-width="2.2" />
+              <path d="M433.5 244 l3.3 3.3 5.5 -6.4" fill="none" stroke="#171512" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+              <text x="487" y="249" text-anchor="middle" font-family="'Space Grotesk Variable', 'Space Grotesk', sans-serif" font-weight="700" font-size="13.5" letter-spacing="0.5" fill="#171512">BUGÜN</text>
+            </g>
+
+            <!-- küçük bulut -->
+            <g class="art-float art-float-a">
+              <g transform="translate(500 168) scale(0.9)">
+                <path d="M-21 12 a8.5 8.5 0 0 1 -1 -17 a13 13 0 0 1 24 -5 a10.5 10.5 0 0 1 19 8 a7.5 7.5 0 0 1 -2 14 Z" fill="#FBF7EE" stroke="#171512" stroke-width="2.6" stroke-linejoin="round" />
+              </g>
+            </g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Tahta -->
+      <section class="board-section" id="tahta" aria-labelledby="boardTitle">
+        <div class="board-head">
+          <div class="week-nav">
+            <p class="eyebrow">Haftalık tahta</p>
+            <div class="week-title-row">
+              <h2 id="boardTitle">53. Hafta</h2>
+              <span class="week-range" id="weekRange">28 Aralık – 3 Ocak 2027</span>
+            </div>
+            <div class="week-controls">
+              <button class="icon-btn" id="prevWeek" type="button" aria-label="Önceki hafta">
+                <svg><use href="#i-arrow-left"></use></svg>
+              </button>
+              <button class="pill-btn" id="todayBtn" type="button">Bu hafta</button>
+              <button class="icon-btn" id="nextWeek" type="button" aria-label="Sonraki hafta">
+                <svg><use href="#i-arrow-right"></use></svg>
+              </button>
+              <span class="week-status" id="weekStatus">Bu haftaya bakıyorsun</span>
+            </div>
+          </div>
+
+          <div class="kpi" id="kpi" aria-live="polite">
+            <div class="kpi-main">
+              <span class="kpi-value" id="kpiPct">%0</span>
+              <span class="kpi-label" id="kpiLabel">Henüz plan yok</span>
+            </div>
+            <div class="kpi-bars">
+              <div class="progress" role="progressbar" aria-label="Haftalık tamamlanma" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+                <span id="progressFill"></span>
+              </div>
+              <div class="kpi-nums">
+                <span><b id="kpiPlanned">0</b> saat planlandı</span>
+                <span><b id="kpiDone">0</b> saat tamamlandı</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="board-toolbar">
+          <div class="view-switch" role="group" aria-label="Görünüm">
+            <span class="toolbar-label">Görünüm</span>
+            <div class="segmented">
+              <button type="button" data-view="week" id="viewWeekBtn" aria-pressed="true"><svg aria-hidden="true"><use href="#i-grid"></use></svg>Hafta</button>
+              <button type="button" data-view="day" id="viewDayBtn" aria-pressed="false">Gün</button>
+            </div>
+          </div>
+          <div class="toolbar-actions">
+            <button class="tool-btn" id="exportBtn" type="button" title="Tüm haftaları JSON olarak indir" aria-label="Verileri dışa aktar">
+              <svg aria-hidden="true"><use href="#i-download"></use></svg><span>Dışa aktar</span>
+            </button>
+            <button class="tool-btn" id="importBtn" type="button" title="JSON yedeği yükle" aria-label="Verileri içe aktar">
+              <svg aria-hidden="true"><use href="#i-upload"></use></svg><span>İçe aktar</span>
+            </button>
+            <button class="tool-btn tool-btn-danger" id="clearBtn" type="button" title="Bu haftadaki tüm aktiviteleri sil" aria-label="Bu haftayı temizle">
+              <svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Temizle</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="board-frame">
+          <div class="board-topline">
+            <p class="board-hint">
+              <span><b>Tıkla</b> seç</span>
+              <span><b>Sürükle</b> aralık boya</span>
+              <span><b>Çift tıkla</b> tamamla</span>
+              <button class="hint-help" id="hintHelp" type="button">Tüm ipuçları</button>
+            </p>
+            <p class="save-state" id="saveState" aria-live="polite"><i aria-hidden="true"></i><span id="saveText">Otomatik kayıt açık</span></p>
+          </div>
+
+          <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Gün seç" hidden></div>
+
+          <div class="grid-scroll" id="gridScroll">
+            <div class="grid" id="grid" role="grid" aria-label="Haftalık saat tahtası"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gün gün ilerleme -->
+      <section class="summary-section" aria-labelledby="summaryTitle">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Haftanın dökümü</p>
+            <h2 id="summaryTitle">Gün gün ilerleme</h2>
+          </div>
+          <p class="section-note">Bir güne tıkla, o günü yakından aç.</p>
+        </div>
+        <div class="day-cards" id="dayCards"></div>
+      </section>
+
+      <!-- Nasıl çalışır -->
+      <section class="guide-section" id="nasil" aria-labelledby="guideTitle">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">Üç hamle</p>
+            <h2 id="guideTitle">Tahtayı kullanmak</h2>
+          </div>
+          <p class="section-note">Kural yok, karmaşa yok. Sadece saatler ve niyetin.</p>
+        </div>
+
+        <div class="guide-grid">
+          <article class="guide-card guide-card-pink">
+            <div class="guide-top">
+              <span class="guide-num">1</span>
+              <svg class="guide-doodle" viewBox="0 0 120 80" aria-hidden="true">
+                <rect x="8" y="8" width="104" height="64" rx="8" fill="#FBF7EE" stroke="#171512" stroke-width="2.4" />
+                <path d="M8 24 H112 M34 8 V72 M60 8 V72 M86 8 V72 M8 48 H112" stroke="#171512" stroke-width="1.6" stroke-opacity="0.35" />
+                <rect x="37" y="27" width="20" height="42" rx="4" fill="#3E8FDB" stroke="#171512" stroke-width="2.2" />
+                <rect x="63" y="27" width="20" height="18" rx="4" fill="#F4BE3F" stroke="#171512" stroke-width="2.2" />
+                <path d="M63 30 L34 64 M94 18 L64 46" stroke="#171512" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 4" />
+              </svg>
+            </div>
+            <h3>Aralığı seç</h3>
+            <p>Tek bir saate tıkla ya da fareyle sürükleyip birkaç saati birden boya. Telefonda dokunman yeter; bitiş saatini düzenleyicideki menüden uzatabilirsin.</p>
+          </article>
+
+          <article class="guide-card guide-card-yellow">
+            <div class="guide-top">
+              <span class="guide-num">2</span>
+              <svg class="guide-doodle" viewBox="0 0 120 80" aria-hidden="true">
+                <rect x="6" y="16" width="108" height="50" rx="25" fill="#FBF7EE" stroke="#171512" stroke-width="2.4" />
+                <text x="18" y="47" font-family="Anton, Impact, sans-serif" font-size="15.5" fill="#171512">SPOR YAP</text>
+                <path d="M95 51 v-21 M88.5 36.5 L95 30 l6.5 6.5" fill="none" stroke="#E75A2C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="107" cy="13" r="8" fill="#EA8FAE" stroke="#171512" stroke-width="2.2" />
+              </svg>
+            </div>
+            <h3>Aktiviteni yaz</h3>
+            <p>Kısa ve net tut: “Derin çalışma”, “Spor”, “Kahve molası”. Rengini seç, Enter'a bas. Aynı aralığa tekrar tıklayıp her zaman düzenleyebilirsin.</p>
+          </article>
+
+          <article class="guide-card guide-card-blue">
+            <div class="guide-top">
+              <span class="guide-num">3</span>
+              <svg class="guide-doodle" viewBox="0 0 120 80" aria-hidden="true">
+                <rect x="10" y="14" width="72" height="52" rx="9" fill="#FBF7EE" stroke="#171512" stroke-width="2.4" />
+                <path d="M23 32 h34 M23 44 h24" stroke="#171512" stroke-width="2.8" stroke-linecap="round" />
+                <path d="M22 32 h34" stroke="#E75A2C" stroke-width="2.8" stroke-linecap="round" />
+                <circle cx="88" cy="46" r="24" fill="#55A276" stroke="#171512" stroke-width="2.6" />
+                <path d="M77 46 l8 8 15 -17" fill="none" stroke="#FBF7EE" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <h3>Tamamlayınca işaretle</h3>
+            <p>Etkinliğe çift tıkla ya da düzenleyicide “Tamamlandı”ya bas. İlerleme çubuğu ve gün kartları anında güncellenir; her değişiklik tarayıcına otomatik kaydedilir.</p>
+          </article>
+        </div>
+
+        <div class="guide-strip">
+          <div class="guide-shortcuts" aria-label="Klavye kısayolları">
+            <span class="shortcut-title">Klavyeyle</span>
+            <span class="shortcut"><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> gezin</span>
+            <span class="shortcut"><kbd>Enter</kbd> seç / kaydet</span>
+            <span class="shortcut"><kbd>Esc</kbd> kapat</span>
+            <span class="shortcut"><kbd>Boşluk</kbd> tamamla</span>
+          </div>
+          <p class="guide-quote">“Plan yapmak işin yarısı. Diğer yarısı: telefonu ters çevirmek.”</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-main">
+        <div class="footer-brand">
+          <span class="brand-mark brand-mark-light" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div>
+            <p class="footer-logo">hafta tahtası<span>.</span></p>
+            <p class="footer-tag">Yedi gün, on sekiz saat, tek tahta.</p>
+          </div>
+        </div>
+        <p class="footer-note">
+          <b>Veriler senin tarayıcında kalır.</b> Hesap yok, sunucu yok; sadece sen ve saatler. Başka bir cihaza taşımak istersen “Dışa aktar” ile JSON yedeği al.
+        </p>
+        <div class="footer-links">
+          <a href="#nasil">Nasıl çalışır?</a>
+          <button type="button" data-footer="export">Verileri dışa aktar</button>
+          <a href="#top">Yukarı çık ↑</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span id="year">2026</span> Hafta Tahtası</span>
+        <span class="footer-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span>06:00'dan 24:00'e, haftanın yedi günü.</span>
+      </div>
+    </footer>
+
+    <!-- Düzenleyici -->
+    <div class="editor-layer" id="editorLayer" hidden>
+      <section class="editor" id="editor" role="dialog" aria-modal="false" aria-labelledby="editorTitle">
+        <div class="editor-top">
+          <div class="editor-where">
+            <span class="editor-day-swatch" id="editorSwatch" aria-hidden="true"></span>
+            <div>
+              <p class="editor-eyebrow" id="editorEyebrow">Yeni aktivite</p>
+              <h2 id="editorTitle">Pazartesi · 09:00–10:00</h2>
+            </div>
+          </div>
+          <label class="editor-range" for="endSelect">
+            <span>Bitiş saati</span>
+            <select id="endSelect" aria-label="Bitiş saati"></select>
+          </label>
+          <button class="icon-btn icon-btn-sm editor-close" id="editorClose" type="button" aria-label="Düzenleyiciyi kapat">
+            <svg><use href="#i-close"></use></svg>
+          </button>
+        </div>
+
+        <form class="editor-form" id="editorForm" novalidate autocomplete="off">
+          <div class="editor-input-wrap">
+            <label class="sr-only" for="activityInput">Aktivite adı</label>
+            <input id="activityInput" name="activity" type="text" maxlength="60" placeholder="Ne yapacaksın?" autocomplete="off" spellcheck="false" />
+            <span class="editor-char" id="activityCount" aria-hidden="true">0/60</span>
+          </div>
+          <div class="editor-cats" id="editorCats" role="group" aria-label="Kategori seç"></div>
+          <button class="btn btn-ink editor-submit" id="editorSubmit" type="submit" disabled>Yerleştir</button>
+        </form>
+
+        <div class="editor-bottom">
+          <div class="suggestions" id="suggestions" aria-label="Hızlı öneriler"></div>
+          <div class="editor-extra" id="editorExtra" hidden>
+            <button class="chip-btn" id="toggleDoneBtn" type="button">
+              <svg aria-hidden="true"><use href="#i-check"></use></svg><span id="toggleDoneLabel">Tamamlandı işaretle</span>
+            </button>
+            <button class="chip-btn chip-btn-danger" id="deleteBtn" type="button">
+              <svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Aralığı sil</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Rehber modalı -->
+    <dialog class="modal" id="guideDialog" aria-labelledby="guideDialogTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Kısa rehber</p>
+            <h2 id="guideDialogTitle">Üç hamlede haftalık tahta</h2>
+          </div>
+          <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="guideDialog" aria-label="Rehberi kapat">
+            <svg><use href="#i-close"></use></svg>
+          </button>
+        </div>
+        <ol class="modal-steps">
+          <li><span class="step-badge step-pink">1</span><div><b>Seç.</b> Boş bir saate tıkla. Birden fazla saat için fareyle sürükle; dokunmatikte tek saate dokun, sonra “Bitiş saati”ni uzat.</div></li>
+          <li><span class="step-badge step-yellow">2</span><div><b>Yaz.</b> Aktivitenin adını yaz, rengini seç ve Enter'a bas. Aynı renk ve isimdeki ardışık saatler tek bir blok olur.</div></li>
+          <li><span class="step-badge step-blue">3</span><div><b>Tamamla.</b> Bloktaki herhangi bir saate çift tıkla ya da düzenleyicide “Tamamlandı”yı seç. İlerleme anında kaydedilir.</div></li>
+        </ol>
+        <div class="modal-shortcuts">
+          <p><b>Klavye:</b> Yön tuşlarıyla hücreler arasında gez, <kbd>Enter</kbd> ile seç, <kbd>Boşluk</kbd> ile tamamlandı işaretle, <kbd>Esc</kbd> ile kapat.</p>
+          <p><b>Kayıt:</b> Her değişiklik bu tarayıcının hafızasına otomatik yazılır. Haftalar arasında ok tuşlarıyla gezinen tüm planların saklanır.</p>
+        </div>
+        <button class="btn btn-ink modal-ok" type="button" data-close-dialog="guideDialog">Anladım, tahtaya dön</button>
+      </div>
+    </dialog>
+
+    <!-- Temizleme onayı -->
+    <dialog class="modal modal-small" id="confirmDialog" aria-labelledby="confirmTitle">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Emin misin?</p>
+            <h2 id="confirmTitle">Bu haftayı temizle</h2>
+          </div>
+          <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="confirmDialog" aria-label="Vazgeç">
+            <svg><use href="#i-close"></use></svg>
+          </button>
+        </div>
+        <p class="confirm-text" id="confirmText">Bu haftadaki tüm aktiviteler ve ilerleme silinecek. Bu işlem geri alınamaz.</p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" data-close-dialog="confirmDialog">Vazgeç</button>
+          <button class="btn btn-danger" id="confirmClearBtn" type="button">Haftayı temizle</button>
+        </div>
+      </div>
+    </dialog>
+
+    <input type="file" id="importFile" accept="application/json,.json" hidden />
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
