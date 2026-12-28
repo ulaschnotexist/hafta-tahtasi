@@ -30,14 +30,14 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
-import androidx.credentials.CredentialManager;
-import androidx.credentials.GetCredentialRequest;
-import androidx.credentials.CredentialManagerCallback;
-import androidx.credentials.GetCredentialResponse;
-import androidx.credentials.exceptions.GetCredentialException;
-
-import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
-import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.android.gms.auth.api.signin.GoogleSignIn;
+import com.google.android.gms.auth.api.signin.GoogleSignInAccount;
+import com.google.android.gms.auth.api.signin.GoogleSignInClient;
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions;
+import com.google.android.gms.auth.api.signin.GoogleSignInStatusCodes;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
+import com.google.android.gms.tasks.Task;
 
 import org.json.JSONObject;
 
@@ -60,10 +60,12 @@ public class MainActivity extends Activity {
     private static final String SITE_PREFIX = "/hafta-tahtasi/";
     private static final String BASE_URL = "https://" + SITE_HOST + SITE_PREFIX;
     private static final int FILE_CHOOSER_REQUEST = 1001;
+    private static final int GOOGLE_SIGN_IN_REQUEST = 1002;
 
     private WebView webView;
     private ValueCallback<Uri[]> filePathCallback;
     private long lastAuthRequestAt = 0L;
+    private boolean googleSignInActive = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -258,6 +260,35 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == GOOGLE_SIGN_IN_REQUEST) {
+            googleSignInActive = false;
+            try {
+                Task<GoogleSignInAccount> task = GoogleSignIn.getSignedInAccountFromIntent(data);
+                GoogleSignInAccount account = task.getResult(ApiException.class);
+                String idToken = account == null ? null : account.getIdToken();
+                if (idToken == null || idToken.isEmpty()) {
+                    sendAuthResult(null, "auth/gis-error");
+                } else {
+                    sendAuthResult(idToken, null);
+                }
+            } catch (ApiException e) {
+                int code = e.getStatus().getStatusCode();
+                Log.e(TAG, "Google sign-in failed: " + code + " " + e.getMessage());
+                if (code == GoogleSignInStatusCodes.SIGN_IN_CANCELLED || code == CommonStatusCodes.CANCELED) {
+                    sendAuthResult(null, "auth/popup-closed-by-user");
+                } else if (code == CommonStatusCodes.NETWORK_ERROR) {
+                    sendAuthResult(null, "auth/network-request-failed");
+                } else if (code == CommonStatusCodes.DEVELOPER_ERROR) {
+                    sendAuthResult(null, "auth/android-config-error");
+                } else {
+                    sendAuthResult(null, "auth/gis-error");
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Google sign-in error", e);
+                sendAuthResult(null, "auth/gis-error");
+            }
+            return;
+        }
         if (requestCode != FILE_CHOOSER_REQUEST) return;
         if (filePathCallback == null) return;
         Uri[] results = null;
@@ -356,7 +387,7 @@ public class MainActivity extends Activity {
         public void signInWithGoogle() {
             runOnUiThread(() -> {
                 long now = System.currentTimeMillis();
-                if (now - lastAuthRequestAt < 800) return;
+                if (now - lastAuthRequestAt < 800 || googleSignInActive) return;
                 lastAuthRequestAt = now;
                 performGoogleSignIn();
             });
@@ -398,53 +429,30 @@ public class MainActivity extends Activity {
             return;
         }
         try {
-            CredentialManager credentialManager = CredentialManager.create(this);
-            GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
-                    .setFilterByAuthorizedAccounts(false)
-                    .setServerClientId(clientId)
-                    .setAutoSelectEnabled(false)
+            GoogleSignInOptions options = new GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                    .requestIdToken(clientId)
+                    .requestEmail()
+                    .requestProfile()
                     .build();
-            GetCredentialRequest request = new GetCredentialRequest.Builder()
-                    .addCredentialOption(googleIdOption)
-                    .build();
-            credentialManager.getCredentialAsync(
-                    this,
-                    request,
-                    null,
-                    getMainExecutor(),
-                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                        @Override
-                        public void onResult(GetCredentialResponse response) {
-                            try {
-                                GoogleIdTokenCredential cred;
-                                if (response.getCredential() instanceof GoogleIdTokenCredential) {
-                                    cred = (GoogleIdTokenCredential) response.getCredential();
-                                } else {
-                                    cred = GoogleIdTokenCredential.createFrom(response.getCredential().getData());
-                                }
-                                sendAuthResult(cred.getIdToken(), null);
-                            } catch (Exception e) {
-                                Log.e(TAG, "Google ID token parse failed", e);
-                                sendAuthResult(null, "auth/gis-error");
-                            }
-                        }
-
-                        @Override
-                        public void onError(GetCredentialException e) {
-                            String type = e.getType() == null ? "" : e.getType();
-                            Log.e(TAG, "Google sign-in failed: " + type + " " + e.getMessage());
-                            if (type.contains("NO_CREDENTIAL")) {
-                                sendAuthResult(null, "auth/no-google-account");
-                            } else if (type.toUpperCase(Locale.US).contains("CANCEL")) {
-                                sendAuthResult(null, "auth/popup-closed-by-user");
-                            } else {
-                                sendAuthResult(null, "auth/gis-error");
-                            }
-                        }
-                    }
-            );
+            GoogleSignInClient client = GoogleSignIn.getClient(this, options);
+            googleSignInActive = true;
+            // Önceki oturum bilgisini temizleyip her seferinde hesap seçiciyi aç.
+            client.signOut().addOnCompleteListener(task -> {
+                if (isFinishing() || isDestroyed()) {
+                    googleSignInActive = false;
+                    return;
+                }
+                try {
+                    startActivityForResult(client.getSignInIntent(), GOOGLE_SIGN_IN_REQUEST);
+                } catch (Exception e) {
+                    googleSignInActive = false;
+                    Log.e(TAG, "Google sign-in intent failed", e);
+                    sendAuthResult(null, "auth/gis-error");
+                }
+            });
         } catch (Exception e) {
-            Log.e(TAG, "CredentialManager error", e);
+            googleSignInActive = false;
+            Log.e(TAG, "GoogleSignIn setup error", e);
             sendAuthResult(null, "auth/gis-error");
         }
     }

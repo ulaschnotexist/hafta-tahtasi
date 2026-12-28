@@ -866,6 +866,8 @@ function friendlyCloudError(error: unknown): string {
       return t('auth.err.gis');
     case 'auth/no-google-account':
       return t('auth.err.noAccount');
+    case 'auth/android-config-error':
+      return t('auth.err.androidConfig');
     default: {
       const message = error instanceof Error ? error.message : '';
       if (message.includes('yapılandırması eksik')) return t('auth.err.config');
