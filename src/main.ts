@@ -644,6 +644,8 @@ function friendlyCloudError(error: unknown): string {
       return 'Bu alan adı Google girişi için yetkili değil.';
     case 'permission-denied':
       return 'Bulut kaydına erişilemedi.';
+    case 'auth/gis-error':
+      return 'Google girişi tamamlanamadı. Lütfen tekrar dene.';
     default: {
       const message = error instanceof Error ? error.message : '';
       if (message.includes('yapılandırması eksik')) return 'Google girişi bu derlemede yapılandırılmamış.';
@@ -780,15 +782,9 @@ function ensureCloudModule(): Promise<CloudModule> {
 
 function scheduleCloudInit(): void {
   const start = (): void => {
-    void ensureCloudModule()
-      .then((mod) => {
-        if (mod.takeRedirectSignIn()) explicitSignIn = true;
-        const redirectErrorCode = mod.takeRedirectError();
-        if (redirectErrorCode) toast(friendlyCloudError({ code: redirectErrorCode }));
-      })
-      .catch(() => {
-        /* Çevrimdışıysa site yerel modda çalışmaya devam eder. */
-      });
+    void ensureCloudModule().catch(() => {
+      /* Çevrimdışıysa site yerel modda çalışmaya devam eder. */
+    });
   };
   const idleWindow = window as Window & {
     requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
@@ -1138,8 +1134,6 @@ async function startGoogleSignIn(): Promise<void> {
   renderAuthControls();
   try {
     const mod = await ensureCloudModule();
-    const redirectErr = mod.takeRedirectError();
-    if (redirectErr) toast(friendlyCloudError({ code: redirectErr }));
     await mod.signInWithGoogle();
   } catch (error) {
     explicitSignIn = false;

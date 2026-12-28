@@ -73,6 +73,7 @@ public/favicon.svg         Site simgesi
 
 - Proje: `hafta-tahtasi-a92aa` (“Hafta Tahtasi”)
 - Kimlik doğrulama: Google sağlayıcısı açık; yetkili alan adları `localhost`, `ulaschnotexist.github.io`, `hafta-tahtasi-a92aa.firebaseapp.com`, `hafta-tahtasi-a92aa.web.app`.
+- Giriş akışı: **Google Identity Services** (token modeli, popup) ile alınan Google erişim jetonu, Firebase Auth’ta `signInWithCredential` ile oturuma dönüştürülür. Böylece `firebaseapp.com` yardımcı alan adına veya üçüncü taraf çerezlerine ihtiyaç duyulmaz. OAuth Web istemcisinin yetkili JavaScript kaynakları: `http://localhost`, `http://localhost:5000`, `http://localhost:5173`, `https://hafta-tahtasi-a92aa.firebaseapp.com`, `https://ulaschnotexist.github.io`.
 - Firestore: `eur3` (Avrupa), Native mod, ücretsiz katman.
 - Veri yolu: `users/{uid}/weeks/{YYYY-MM-DD}` → `{ cells: map, updatedAt: timestamp }`.
 - Güvenlik kuralları yalnızca belge sahibinin okuma/yazma/silmesine izin verir; tüm diğer yollar kapalıdır. Kuralları yayınlamak için: `firebase deploy --only firestore:rules`.
@@ -84,10 +85,10 @@ Firebase web yapılandırması kaynak kodda tutulmaz. Yerel geliştirme için pr
 
 ```bash
 cp .env.example .env.local
-# VITE_FIREBASE_* değerlerini doldur
+# VITE_FIREBASE_* ve VITE_GOOGLE_CLIENT_ID değerlerini doldur
 ```
 
-GitHub Actions ortamında aynı değerler depo **Settings → Secrets and variables → Actions → Variables** altında `VITE_FIREBASE_*` adlarıyla tanımlıdır ve derleme adımına aktarılır. Böylece API anahtarı depo geçmişine yeni commit’lerde eklenmez.
+GitHub Actions ortamında aynı değerler depo **Settings → Secrets and variables → Actions → Variables** altında `VITE_FIREBASE_*` ve `VITE_GOOGLE_CLIENT_ID` adlarıyla tanımlıdır ve derleme adımına aktarılır. Böylece API anahtarı depo geçmişine yeni commit’lerde eklenmez.
 
 ### Bitiş saati menüsü
 
