@@ -640,20 +640,72 @@ body[data-page] .site-footer {
 .shared-detail {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: clamp(16px, 2.2vw, 22px);
+  gap: 0;
+  padding: 14px 18px;
   border: 2px solid var(--ink);
   border-radius: 18px;
   background: var(--paper-light);
-  box-shadow: 4px 4px 0 var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
 }
 
 .sd-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px 18px;
+}
+
+/* Ayarlar: tıklanınca aşağı kayarak açılan panel */
+.sd-settings-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sd-settings-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.sd-settings-btn:hover {
+  background: var(--yellow);
+}
+
+.sd-settings-btn[aria-expanded='true'] {
+  background: var(--ink);
+  color: var(--paper-light);
+}
+
+.sd-settings {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s ease;
+}
+
+.shared-detail.is-settings-open .sd-settings {
+  grid-template-rows: 1fr;
+}
+
+.sd-settings-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sd-settings .sd-rows {
+  margin-top: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--rule);
 }
 
 .sd-heading {
@@ -729,9 +781,8 @@ body[data-page] .site-footer {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 14px;
+  gap: 8px 10px;
   flex-shrink: 0;
-  padding-top: 2px;
 }
 
 .sd-delete-btn {
@@ -1247,9 +1298,16 @@ body[data-page] .site-footer {
   padding-top: 0;
 }
 
+/* Seçili paylaşımın adı üstteki paylaşım çubuğunda yazar; tahta başlığında tekrar edilmez. */
+.board-section.is-shared-mode .week-nav,
 .board-section.is-shared-mode .week-controls,
 .board-section.is-shared-mode .toolbar-actions {
   display: none;
+}
+
+.board-section.is-shared-mode .board-head {
+  justify-content: flex-end;
+  margin-bottom: 14px;
 }
 
 .board-section.is-shared-mode .board-toolbar {
@@ -1461,6 +1519,10 @@ body[data-page] .site-footer {
   .share-card.is-active {
     transition: none;
     transform: none;
+  }
+
+  .sd-settings {
+    transition: none;
   }
 
   .share-live i,

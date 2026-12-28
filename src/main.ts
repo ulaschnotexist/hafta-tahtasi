@@ -406,6 +406,7 @@ let sharedWriteError = '';
 let createShareBusy = false;
 let createTitleDraft = t('share.defaultBlankTitle');
 let recentlyJoined: { id: string; at: number } | null = null;
+let shareSettingsOpen = false;
 let renamingShareId: string | null = null;
 let renameDraft = '';
 let lastReadonlyNoticeAt = 0;
@@ -2484,6 +2485,8 @@ function bindEvents(): void {
         openCreateShareDialog();
       } else if (action === 'copy') {
         if (activeShareId) void copyShareLink(activeShareId, true);
+      } else if (action === 'toggle-settings') {
+        toggleShareSettings();
       } else if (action === 'delete-share') {
         confirmDeleteActiveShare();
       } else if (action === 'retry-shared') {
@@ -3129,6 +3132,7 @@ function handleSharedRoomsChanged(): void {
   if (activeShareId && !sharedRooms[activeShareId] && !joinGraceActive) {
     activeShareId = null;
     renamingShareId = null;
+    shareSettingsOpen = false;
     recentlyJoined = null;
     resetSharedBoardSelection(true);
     toast(t('share.toast.removed'));
@@ -3222,6 +3226,7 @@ function selectSharedWeek(shareId: string): void {
   }
   activeShareId = shareId;
   renamingShareId = null;
+  shareSettingsOpen = false;
   resetSharedBoardSelection(false);
   weekKey = room.weekKey;
   focusDay = focusDayForRoom(room);
@@ -3231,11 +3236,12 @@ function selectSharedWeek(shareId: string): void {
   scrollToBoard();
 }
 
-function openJoinedSharedRoom(room: SharedRoom): void {
+function openJoinedSharedRoom(room: SharedRoom, options: { openSettings?: boolean } = {}): void {
   sharedRooms[room.id] = room;
   activeShareId = room.id;
   recentlyJoined = { id: room.id, at: Date.now() };
   renamingShareId = null;
+  shareSettingsOpen = Boolean(options.openSettings);
   resetSharedBoardSelection(false);
   weekKey = room.weekKey;
   focusDay = focusDayForRoom(room);
@@ -3471,7 +3477,7 @@ async function createShareFromForm(): Promise<void> {
     if (!activeUid) return;
     closeDialog(shareCreateDialog);
     const room = sanitizeSharedRoom(raw);
-    openJoinedSharedRoom(room);
+    openJoinedSharedRoom(room, { openSettings: true });
     const copied = await copyTextToClipboard(buildShareLink(room.id), 'shareLinkInput');
     toast(copied ? t('share.toast.copiedCreated') : t('share.toast.createdManual'));
   } catch (error) {
@@ -3659,6 +3665,7 @@ function renderSharedDetail(room: SharedRoom): void {
       </div>`;
 
   sharedDetail.hidden = false;
+  sharedDetail.classList.toggle('is-settings-open', shareSettingsOpen);
   sharedDetail.innerHTML = `
     <div class="sd-head">
       <div class="sd-heading">
@@ -3672,19 +3679,28 @@ function renderSharedDetail(room: SharedRoom): void {
       </div>
       <div class="sd-head-right">
         <span class="sd-live"><i aria-hidden="true"></i>${escapeHtml(t('share.liveConnected'))}</span>
+        <button type="button" class="sd-settings-btn" id="sdSettingsToggle" data-shared-action="toggle-settings" aria-expanded="${shareSettingsOpen}" aria-controls="sdSettings">
+          <svg aria-hidden="true"><use href="#i-settings"></use></svg><span>${escapeHtml(t('share.settings.button'))}</span>
+        </button>
         ${isOwner ? `<button type="button" class="sd-delete-btn" data-shared-action="delete-share"><svg aria-hidden="true"><use href="#i-trash"></use></svg>${escapeHtml(t('share.delete.button'))}</button>` : ''}
       </div>
     </div>
-    <div class="sd-row sd-row-link${isOwner ? '' : ' sd-row-single'}">
-      <div class="sd-col">
-        <span class="sd-label">${escapeHtml(t('share.link.label'))}</span>
-        ${linkControl}
+    <div class="sd-settings" id="sdSettings" aria-hidden="${String(!shareSettingsOpen)}"${shareSettingsOpen ? '' : ' inert'}>
+      <div class="sd-settings-inner">
+        <div class="sd-rows">
+          <div class="sd-row sd-row-link${isOwner ? '' : ' sd-row-single'}">
+            <div class="sd-col">
+              <span class="sd-label">${escapeHtml(t('share.link.label'))}</span>
+              ${linkControl}
+            </div>
+            ${settingsCol}
+          </div>
+          <div class="sd-row sd-row-people">
+            <span class="sd-label">${escapeHtml(t('share.people.label'))} <span class="sd-count">${room.memberUids.length}</span></span>
+            <div class="sd-members">${membersHtml}</div>
+          </div>
+        </div>
       </div>
-      ${settingsCol}
-    </div>
-    <div class="sd-row sd-row-people">
-      <span class="sd-label">${escapeHtml(t('share.people.label'))} <span class="sd-count">${room.memberUids.length}</span></span>
-      <div class="sd-members">${membersHtml}</div>
     </div>`;
 }
 
@@ -3800,6 +3816,18 @@ async function saveActiveShareTitle(): Promise<void> {
   }
 }
 
+/** Paylaşım ayarlarını (bağlantı, izin, kişiler) aşağı kayarak açılan panelde gösterir/gizler. */
+function toggleShareSettings(): void {
+  const panel = document.getElementById('sdSettings');
+  const btn = document.getElementById('sdSettingsToggle');
+  if (!panel || !btn || !activeSharedRoom()) return;
+  shareSettingsOpen = !shareSettingsOpen;
+  sharedDetail.classList.toggle('is-settings-open', shareSettingsOpen);
+  panel.toggleAttribute('inert', !shareSettingsOpen);
+  panel.setAttribute('aria-hidden', String(!shareSettingsOpen));
+  btn.setAttribute('aria-expanded', String(shareSettingsOpen));
+}
+
 function confirmDeleteActiveShare(): void {
   const room = activeSharedRoom();
   if (!room || room.ownerUid !== activeUid) return;
@@ -3824,6 +3852,7 @@ async function deleteActiveShare(): Promise<void> {
     activeShareId = null;
     recentlyJoined = null;
     renamingShareId = null;
+    shareSettingsOpen = false;
     resetSharedBoardSelection(false);
     renderSharedHub();
     applySharedLayout();

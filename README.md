@@ -24,7 +24,7 @@ weekKit; Pazartesi–Pazar, 06:00–24:00 arasındaki 18 saati saatlik dilimlere
 
 ## Özellikler
 
-- **7 gün × 18 saat:** 126 saatlik dilim. Tıkla veya sürükle; sürüklenen aralık kesintisiz boyanır. Aynı başlık ve renkteki ardışık saatler boşluksuz tek blok olur.
+- **7 gün × 18 saat:** 126 saatlik dilim. Tıkla veya sürükle; sürüklenen aralık içeride yuvarlatılmış tek bir kart gibi kesintisiz boyanır. Aynı başlık ve renkteki ardışık saatler, hücre içinde kenarlardan boşluklu tek parça yuvarlatılmış bir etkinlik kartı olur; saat satırı çizgileri kartın içinden geçmez. Kart silinince ızgara çizgileri geri gelir.
 - **Düzenleyici:** Başlık (60 karakter), altı kategori, hızlı öneriler, yukarı açılan bitiş saati menüsü ve küçük bir **not alanı** (240 karakter). Notlar blokta yalnızca küçük bir simgeyle görünür; blok tıklanınca düzenleyicide okunur/düzenlenir. Bitiş saati değiştirilirken yazılan başlık, renk ve not korunur.
 - **Tamamlama:** Çift tıkla, `Boşluk` tuşuna bas ya da düzenleyicide işaretle. Yüzde, saat sayıları, gün başlıkları ve gün kartları anında güncellenir.
 - **Hafta / Gün görünümü:** Masaüstünde hafta; telefonda otomatik gün görünümü. Gün sekmeleri ve gün kartlarıyla gezinme.
@@ -38,7 +38,7 @@ weekKit; Pazartesi–Pazar, 06:00–24:00 arasındaki 18 saati saatlik dilimlere
   - **Bağlantı ve izin:** Bağlantı için Görüntüleme veya Düzenleme seçilir. Görüntüleyenler salt okunur tahta görür; düzenleyiciler saat ekleyebilir, güncelleyebilir, not yazabilir, tamamlandı işaretleyebilir ve silebilir.
   - **Canlı yayın:** Tüm değişiklikler Firestore `onSnapshot` ile anında yansır. Canlı güncelleme açık düzenleyicideki taslağı, imleci ve açık bitiş menüsünü bozmaz.
   - **Yönetim:** Sahip bağlantı iznini değiştirebilir, bağlantıyı yeni katılımlara kapatabilir, kişilerin rolünü değiştirebilir, kişiyi çıkarabilir, adı değiştirebilir veya paylaşımı silebilir.
-  - **Sade arayüz:** Yeni paylaşım ayrı bir pencerede oluşturulur; kartlar yalnızca ad, rol, tarih ve kısa istatistik gösterir; seçili paylaşımın bağlantı, izin ve kişi ayarları tek bir detay kartında toplanır.
+  - **Sade arayüz:** Yeni paylaşım ayrı bir pencerede oluşturulur; kartlar yalnızca ad, rol, tarih ve kısa istatistik gösterir. Seçili paylaşım kompakt bir çubukla (ad, tarih, rol, canlı durum, Ayarlar ve silme) temsil edilir; bağlantı, izin ve kişi ayarları yalnızca **Ayarlar** düğmesine basınca aşağı kayarak açılan panelde görünür. Hafta adı tahtada ikinci kez tekrarlanmaz.
 - **Yedekleme:** Tüm kişisel haftalar `weekkit-YYYY-MM-DD.json` olarak indirilir; içe aktarma doğrular ve temizler.
 - **Klavye & erişilebilirlik:** Ok tuşları, `Enter`, `Boşluk`, `Esc`, `Home/End`; görünür odak halkaları, ARIA etiketleri, `prefers-reduced-motion`, canlı bildirimler.
 - **Hafiflik:** Sabit gren kaplaması yok; seçim sırasında tablo yeniden kurulmaz; sürükleme önizlemesi `requestAnimationFrame` ile boyanır.

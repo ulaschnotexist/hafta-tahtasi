@@ -1681,11 +1681,20 @@ p {
   border-bottom-color: transparent;
 }
 
-/* Bloklar hücreyi baştan sona boyar: kenarlarda veya ardışık saatler arasında boşluk kalmaz. */
+/*
+ * Etkinlik kartı: hücrenin içinde kenarlardan boşluklu, yuvarlatılmış tek bir karttır.
+ * Ardışık saatlerin zemini birbirine değer; satır çizgileri kartın içinden geçmez.
+ * Hücrenin alt çizgisi yalnızca kart varken kapatılır; kart silinince ızgara çizgileri geri gelir.
+ */
+.cell.is-filled {
+  border-bottom-width: 0;
+  border-right-color: transparent;
+}
+
 .cell.is-filled::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: 0 2px 0 3px;
   z-index: 0;
   background: var(--cat);
   border-left: 1.6px solid var(--ink);
@@ -1695,11 +1704,19 @@ p {
 }
 
 .cell.is-filled.block-start::before {
+  top: 3px;
   border-top: 1.6px solid var(--ink);
+  border-radius: 10px 10px 0 0;
 }
 
 .cell.is-filled.block-end::before {
+  bottom: 3px;
   border-bottom: 1.6px solid var(--ink);
+  border-radius: 0 0 10px 10px;
+}
+
+.cell.is-filled.block-start.block-end::before {
+  border-radius: 10px;
 }
 
 .cell.is-filled:hover::before {
@@ -1785,41 +1802,43 @@ p {
   height: 15px;
 }
 
-/* Seçili aralık: boş hücreler — sürüklenen alan tek parça, kesintisiz boyanır. */
+/* Seçili aralık: boş hücreler — sürüklenen alan içeride yuvarlatılmış tek bir kart gibi görünür. */
 
 .cell.is-selected {
   z-index: 4;
 }
 
 .cell.is-selected:not(.is-filled) {
+  background: transparent;
+  border-bottom-width: 0;
+  border-right-color: transparent;
+}
+
+.cell.is-selected:not(.is-filled)::before {
+  content: '';
+  position: absolute;
+  inset: 0 2px 0 3px;
+  z-index: 0;
   background: var(--yellow);
-  border-bottom-color: transparent;
-  box-shadow:
-    inset 3px 0 0 var(--ink),
-    inset -3px 0 0 var(--ink);
+  border-left: 3px solid var(--ink);
+  border-right: 3px solid var(--ink);
+  pointer-events: none;
 }
 
-.cell.is-selected:not(.is-filled).sel-start {
-  box-shadow:
-    inset 3px 0 0 var(--ink),
-    inset -3px 0 0 var(--ink),
-    inset 0 3px 0 var(--ink);
+.cell.is-selected:not(.is-filled).sel-start::before {
+  top: 3px;
+  border-top: 3px solid var(--ink);
+  border-radius: 10px 10px 0 0;
 }
 
-.cell.is-selected:not(.is-filled).sel-end {
-  border-bottom-color: transparent;
-  box-shadow:
-    inset 3px 0 0 var(--ink),
-    inset -3px 0 0 var(--ink),
-    inset 0 -3px 0 var(--ink);
+.cell.is-selected:not(.is-filled).sel-end::before {
+  bottom: 3px;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0 0 10px 10px;
 }
 
-.cell.is-selected:not(.is-filled).sel-start.sel-end {
-  box-shadow:
-    inset 3px 0 0 var(--ink),
-    inset -3px 0 0 var(--ink),
-    inset 0 3px 0 var(--ink),
-    inset 0 -3px 0 var(--ink);
+.cell.is-selected:not(.is-filled).sel-start.sel-end::before {
+  border-radius: 10px;
 }
 
 /* Seçili aralık: dolu blok */
