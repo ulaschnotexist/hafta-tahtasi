@@ -13,7 +13,8 @@
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.2.10",
     "@fontsource/anton": "^5.2.7",
-    "@fontsource/space-mono": "^5.2.8"
+    "@fontsource/space-mono": "^5.2.8",
+    "firebase": "^13.5.1"
   },
   "devDependencies": {
     "typescript": "^5.9.3",

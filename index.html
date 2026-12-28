@@ -52,6 +52,16 @@
         <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" />
         <path d="M3.5 9.5h17M9 9.5v10M15 9.5v10" fill="none" stroke="currentColor" stroke-width="1.8" />
       </symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24">
+        <path d="M7.2 18.5h9.9a4.1 4.1 0 0 0 .6-8.15 6 6 0 0 0-11.4-1.1 4.7 4.7 0 0 0 .9 9.25z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+        <path d="M9 14.3l2.1 2.1 4-4.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </symbol>
+      <symbol id="i-google" viewBox="0 0 48 48">
+        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+      </symbol>
     </svg>
 
     <!-- Üst şerit -->
@@ -65,8 +75,35 @@
         </a>
         <p class="topbar-note topbar-note-a">Haftalık plan<br />kâğıt kadar hafif</p>
         <p class="topbar-note topbar-note-b">Pzt–Paz · 06:00–24:00<br />Her saat bir tuğla</p>
-        <p class="topbar-note topbar-note-c">Sürüm 1.0<br />Hep taslak</p>
+        <p class="topbar-note topbar-note-c">Sürüm 1.1<br />Bulut destekli</p>
         <div class="topbar-action">
+          <button class="account-btn is-guest" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountPop" aria-label="Google hesabı">
+            <span class="account-btn-icon" id="accountBtnIcon" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
+            <span class="account-btn-label" id="accountBtnLabel">Google ile giriş</span>
+          </button>
+          <div class="account-pop" id="accountPop" hidden>
+            <div class="account-guest" id="accountGuest">
+              <span class="account-pop-badge" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
+              <b class="account-pop-title">Planlarını buluta al</b>
+              <p class="account-pop-text">Google hesabınla giriş yap; haftaların hesabına bağlı bulutta saklansın. Başka bir cihazda açtığında da orada olsun.</p>
+              <button class="btn btn-ink account-main-btn" id="signInBtn" type="button">
+                <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg>
+                <span id="signInBtnText">Google ile devam et</span>
+              </button>
+              <p class="account-fine">Yalnızca adın ve e-posta adresin kullanılır. Planların sana özeldir.</p>
+            </div>
+            <div class="account-user" id="accountUser" hidden>
+              <div class="account-id">
+                <span class="account-avatar" id="accountAvatarWrap" aria-hidden="true"></span>
+                <span class="account-id-text"><b id="accountName">—</b><small id="accountEmail">—</small></span>
+              </div>
+              <p class="account-cloud" id="accountCloud"><i aria-hidden="true"></i><span id="accountCloudText">Bulut eşitleniyor…</span></p>
+              <div class="account-actions">
+                <button class="account-action" id="syncNowBtn" type="button">Şimdi eşitle</button>
+                <button class="account-action account-action-danger" id="signOutBtn" type="button">Çıkış yap</button>
+              </div>
+            </div>
+          </div>
           <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPop">
             <span>Menü</span>
             <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -106,7 +143,7 @@
           </div>
           <h1 id="heroTitle">Yedi gün.<br />On sekiz saat.<br /><span class="h1-accent">Tek tahta.</span></h1>
           <p class="hero-lead">
-            Pazartesiden pazara, 06:00'dan 24:00'e ne yapacaksan yaz. Bir saati tıkla ya da birkaç saati sürükleyip boya; aktiviteni yaz, tamamladıkça işaretle. Kaldığın yer otomatik kaydedilir.
+            Pazartesiden pazara, 06:00'dan 24:00'e ne yapacaksan yaz. Bir saati tıkla ya da birkaç saati sürükleyip boya; aktiviteni yaz, tamamladıkça işaretle. Kaldığın yer otomatik kaydedilir; Google ile girersen buluta da eşitlenir.
           </p>
           <div class="hero-actions">
             <button class="btn btn-ink" id="heroStart" type="button">
@@ -427,7 +464,7 @@
           </div>
         </div>
         <p class="footer-note">
-          <b>Veriler senin tarayıcında kalır.</b> Hesap yok, sunucu yok; sadece sen ve saatler. Başka bir cihaza taşımak istersen “Dışa aktar” ile JSON yedeği al.
+          <b>Google hesabınla giriş yaparsan haftaların hesabına bağlı bulutta saklanır.</b> Giriş yapmadan da yalnızca bu cihazda kullanabilirsin. Verilerin kimseyle paylaşılmaz; istediğin an JSON yedeği alabilirsin.
         </p>
         <div class="footer-links">
           <a href="#nasil">Nasıl çalışır?</a>
@@ -453,10 +490,13 @@
               <h2 id="editorTitle">Pazartesi · 09:00–10:00</h2>
             </div>
           </div>
-          <label class="editor-range" for="endSelect">
-            <span>Bitiş saati</span>
-            <select id="endSelect" aria-label="Bitiş saati"></select>
-          </label>
+          <div class="editor-range" role="group" aria-labelledby="endLabel">
+            <span id="endLabel">Bitiş saati</span>
+            <button class="end-trigger" id="endTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="endMenu">
+              <span id="endTriggerText">10:00</span>
+              <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.2 1.5L6 6.3l4.8-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
           <button class="icon-btn icon-btn-sm editor-close" id="editorClose" type="button" aria-label="Düzenleyiciyi kapat">
             <svg><use href="#i-close"></use></svg>
           </button>
@@ -505,18 +545,18 @@
         </ol>
         <div class="modal-shortcuts">
           <p><b>Klavye:</b> Yön tuşlarıyla hücreler arasında gez, <kbd>Enter</kbd> ile seç, <kbd>Boşluk</kbd> ile tamamlandı işaretle, <kbd>Esc</kbd> ile kapat.</p>
-          <p><b>Kayıt:</b> Her değişiklik bu tarayıcının hafızasına otomatik yazılır. Haftalar arasında ok tuşlarıyla gezinen tüm planların saklanır.</p>
+          <p><b>Kayıt:</b> Her değişiklik önce bu cihaza otomatik yazılır. Sağ üstten Google hesabınla giriş yaparsan tüm haftaların hesabına bağlı buluta da eşitlenir; başka bir cihazda giriş yaptığında oradan gelir.</p>
         </div>
         <button class="btn btn-ink modal-ok" type="button" data-close-dialog="guideDialog">Anladım, tahtaya dön</button>
       </div>
     </dialog>
 
-    <!-- Temizleme onayı -->
+    <!-- Onay -->
     <dialog class="modal modal-small" id="confirmDialog" aria-labelledby="confirmTitle">
       <div class="modal-card">
         <div class="modal-head">
           <div>
-            <p class="eyebrow">Emin misin?</p>
+            <p class="eyebrow" id="confirmEyebrow">Emin misin?</p>
             <h2 id="confirmTitle">Bu haftayı temizle</h2>
           </div>
           <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="confirmDialog" aria-label="Vazgeç">
@@ -530,6 +570,9 @@
         </div>
       </div>
     </dialog>
+
+    <!-- Bitiş saati menüsü: düzenleyicinin kırpmaması için doğrudan sayfaya bağlanır -->
+    <ul class="end-menu" id="endMenu" role="listbox" aria-labelledby="endLabel" tabindex="-1" hidden></ul>
 
     <input type="file" id="importFile" accept="application/json,.json" hidden />
     <div class="toast" id="toast" role="status" aria-live="polite"></div>

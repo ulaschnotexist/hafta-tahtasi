@@ -5,6 +5,7 @@ import '@fontsource/space-mono/latin-ext-400.css';
 import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-ext-700.css';
 import '@fontsource/space-mono/latin-700.css';
+import type { CloudRawWeek, CloudUser, CloudWeekPayload } from './cloud';
 import './style.css';
 
 /* ------------------------------------------------------------------ */
@@ -73,6 +74,7 @@ interface Cell {
 
 interface WeekData {
   cells: Record<string, Cell>;
+  updatedAt?: string;
 }
 
 interface Store {
@@ -229,7 +231,9 @@ const editor = $<HTMLElement>('#editor');
 const editorSwatch = $<HTMLSpanElement>('#editorSwatch');
 const editorEyebrow = $<HTMLParagraphElement>('#editorEyebrow');
 const editorTitle = $<HTMLHeadingElement>('#editorTitle');
-const endSelect = $<HTMLSelectElement>('#endSelect');
+const endTrigger = $<HTMLButtonElement>('#endTrigger');
+const endTriggerText = $<HTMLSpanElement>('#endTriggerText');
+const endMenu = $<HTMLUListElement>('#endMenu');
 const editorClose = $<HTMLButtonElement>('#editorClose');
 const editorForm = $<HTMLFormElement>('#editorForm');
 const activityInput = $<HTMLInputElement>('#activityInput');
@@ -243,12 +247,29 @@ const toggleDoneLabel = $<HTMLSpanElement>('#toggleDoneLabel');
 const deleteBtn = $<HTMLButtonElement>('#deleteBtn');
 const guideDialog = $<HTMLDialogElement>('#guideDialog');
 const confirmDialog = $<HTMLDialogElement>('#confirmDialog');
+const confirmEyebrow = $<HTMLParagraphElement>('#confirmEyebrow');
+const confirmTitle = $<HTMLHeadingElement>('#confirmTitle');
 const confirmText = $<HTMLParagraphElement>('#confirmText');
 const confirmClearBtn = $<HTMLButtonElement>('#confirmClearBtn');
 const importFile = $<HTMLInputElement>('#importFile');
 const toastEl = $<HTMLDivElement>('#toast');
 const yearEl = $<HTMLSpanElement>('#year');
 const heroStart = $<HTMLButtonElement>('#heroStart');
+const accountBtn = $<HTMLButtonElement>('#accountBtn');
+const accountBtnIcon = $<HTMLSpanElement>('#accountBtnIcon');
+const accountBtnLabel = $<HTMLSpanElement>('#accountBtnLabel');
+const accountPop = $<HTMLDivElement>('#accountPop');
+const accountGuest = $<HTMLDivElement>('#accountGuest');
+const accountUser = $<HTMLDivElement>('#accountUser');
+const signInBtn = $<HTMLButtonElement>('#signInBtn');
+const signInBtnText = $<HTMLSpanElement>('#signInBtnText');
+const accountAvatarWrap = $<HTMLSpanElement>('#accountAvatarWrap');
+const accountName = $<HTMLElement>('#accountName');
+const accountEmail = $<HTMLElement>('#accountEmail');
+const accountCloud = $<HTMLParagraphElement>('#accountCloud');
+const accountCloudText = $<HTMLSpanElement>('#accountCloudText');
+const syncNowBtn = $<HTMLButtonElement>('#syncNowBtn');
+const signOutBtn = $<HTMLButtonElement>('#signOutBtn');
 
 /* ------------------------------------------------------------------ */
 /* Uygulama durumu                                                     */
@@ -270,10 +291,59 @@ let lastSavedAt: Date | null = null;
 let storageBroken = false;
 let saveWarned = false;
 let toastTimer: number | undefined;
+let confirmHandler: (() => void | Promise<void>) | null = null;
+let previewSelection: Selection | null = null;
+let previewRaf = 0;
+
+/* Bitiş saati menüsü */
+let endMenuOpen = false;
+let endHighlight = 0;
+let endOptions: { slot: number; label: string; duration: number }[] = [];
+
+/* Google girişi & bulut */
+type CloudModule = typeof import('./cloud');
+type CloudState = 'local' | 'syncing' | 'synced' | 'error';
+
+let authUser: CloudUser | null = null;
+let authBusy = false;
+let explicitSignIn = false;
+let cloudModule: CloudModule | null = null;
+let cloudInitPromise: Promise<void> | null = null;
+let activeUid: string | null = null;
+let cloudReadyUid: string | null = null;
+let cloudState: CloudState = 'local';
+let cloudErrorText = '';
+const dirtyWeeks = new Set<string>();
+const pendingDeletes = new Set<string>();
+let cloudFlushTimer: number | undefined;
+let cloudRetryTimer: number | undefined;
+let cloudFlushPromise: Promise<boolean> | null = null;
+let fullSyncPromise: Promise<void> | null = null;
+let lastCloudSyncAt = 0;
 
 /* ------------------------------------------------------------------ */
 /* Depolama                                                            */
 /* ------------------------------------------------------------------ */
+
+function sanitizeCells(rawCells: unknown): Record<string, Cell> {
+  const cells: Record<string, Cell> = {};
+  if (!isRecord(rawCells)) return cells;
+  for (const [rawCellKey, cellRaw] of Object.entries(rawCells)) {
+    const match = /^([0-6])-(1[0-7]|[0-9])$/.exec(rawCellKey);
+    if (!match || !isRecord(cellRaw)) continue;
+    const title = typeof cellRaw.title === 'string' ? cellRaw.title.trim().slice(0, 60) : '';
+    const cat = isCategoryId(cellRaw.cat) ? cellRaw.cat : null;
+    if (!title || !cat) continue;
+    cells[rawCellKey] = { title, cat, done: cellRaw.done === true };
+  }
+  return cells;
+}
+
+function isoOrUndefined(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const time = new Date(value);
+  return Number.isNaN(time.getTime()) ? undefined : value;
+}
 
 function parseStore(raw: unknown, allowEmpty: boolean): Store | null {
   if (!isRecord(raw)) return null;
@@ -286,31 +356,27 @@ function parseStore(raw: unknown, allowEmpty: boolean): Store | null {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(rawKey)) continue;
     const parsedDate = parseKey(rawKey);
     if (Number.isNaN(parsedDate.getTime()) || ymd(parsedDate) !== rawKey) continue;
-    if (!isRecord(weekRaw) || !isRecord(weekRaw.cells)) continue;
+    if (!isRecord(weekRaw)) continue;
 
-    const cells: Record<string, Cell> = {};
-    for (const [rawCellKey, cellRaw] of Object.entries(weekRaw.cells)) {
-      const match = /^([0-6])-(1[0-7]|[0-9])$/.exec(rawCellKey);
-      if (!match || !isRecord(cellRaw)) continue;
-      const title = typeof cellRaw.title === 'string' ? cellRaw.title.trim().slice(0, 60) : '';
-      const cat = isCategoryId(cellRaw.cat) ? cellRaw.cat : null;
-      if (!title || !cat) continue;
-      cells[rawCellKey] = { title, cat, done: cellRaw.done === true };
-    }
+    const cells = sanitizeCells(weekRaw.cells);
     if (Object.keys(cells).length === 0) continue;
 
+    const weekUpdatedAt = isoOrUndefined(weekRaw.updatedAt);
     const normalizedKey = ymd(startOfWeek(parsedDate));
-    if (!weeks[normalizedKey]) weeks[normalizedKey] = { cells: {} };
-    Object.assign(weeks[normalizedKey].cells, cells);
+    const existing = weeks[normalizedKey];
+    if (!existing) {
+      weeks[normalizedKey] = { cells: { ...cells }, ...(weekUpdatedAt ? { updatedAt: weekUpdatedAt } : {}) };
+    } else {
+      Object.assign(existing.cells, cells);
+      if (weekUpdatedAt && (!existing.updatedAt || Date.parse(weekUpdatedAt) > Date.parse(existing.updatedAt))) {
+        existing.updatedAt = weekUpdatedAt;
+      }
+    }
   }
 
   if (!allowEmpty && Object.keys(weeks).length === 0) return null;
 
-  let updatedAt: string | undefined;
-  if ('updatedAt' in raw && typeof raw.updatedAt === 'string') {
-    const t = new Date(raw.updatedAt);
-    if (!Number.isNaN(t.getTime())) updatedAt = raw.updatedAt;
-  }
+  const updatedAt = isoOrUndefined(raw.updatedAt);
   return { version: 1, weeks, updatedAt };
 }
 
@@ -327,12 +393,19 @@ function loadStore(): { store: Store; error: boolean } {
   }
 }
 
-function persist(): void {
-  store.version = 1;
-  store.updatedAt = new Date().toISOString();
+interface PersistOptions {
+  /** Görünen haftayı "değişti" olarak işaretle (varsayılan: true). */
+  touchCurrent?: boolean;
+  /** Buluta gönderilecek ek hafta anahtarları. */
+  dirty?: string[];
+  /** Buluttan silinecek hafta anahtarları. */
+  deleted?: string[];
+}
+
+function writeStoreToLocal(savedAt: Date = new Date()): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    lastSavedAt = new Date();
+    lastSavedAt = savedAt;
     storageBroken = false;
   } catch {
     storageBroken = true;
@@ -342,23 +415,51 @@ function persist(): void {
     }
   }
   updateSaveState();
+}
+
+function persist(options: PersistOptions = {}): void {
+  const now = new Date();
+  const nowIso = now.toISOString();
+  store.version = 1;
+  store.updatedAt = nowIso;
+
+  const dirty = [...(options.dirty ?? [])];
+  if (options.touchCurrent !== false && store.weeks[weekKey]) {
+    store.weeks[weekKey].updatedAt = nowIso;
+    dirty.push(weekKey);
+  }
+
+  writeStoreToLocal(now);
+  markCloudWork(dirty, options.deleted ?? []);
   updateMenuMeta();
 }
 
 function updateSaveState(): void {
-  saveState.classList.toggle('is-error', storageBroken);
+  const cloudError = Boolean(activeUid) && cloudState === 'error';
+  saveState.classList.toggle('is-error', storageBroken || cloudError);
+  saveState.classList.toggle('is-cloud', Boolean(activeUid) && cloudState === 'synced' && !storageBroken);
+
   if (storageBroken) {
     saveText.textContent = 'Kaydedilemedi — yedek al';
+  } else if (activeUid) {
+    if (cloudState === 'error') saveText.textContent = 'Bulut bekliyor · yerelde güvende';
+    else if (cloudState === 'synced') saveText.textContent = lastSavedAt ? `Bulutta güvende · ${clockLabel(lastSavedAt)}` : 'Bulutla eşitlendi';
+    else if (cloudReadyUid !== activeUid) saveText.textContent = 'Bulutla eşitleniyor…';
+    else saveText.textContent = 'Buluta kaydediliyor…';
   } else if (lastSavedAt) {
-    saveText.textContent = `Kaydedildi · ${clockLabel(lastSavedAt)}`;
+    saveText.textContent = `Bu cihazda kayıtlı · ${clockLabel(lastSavedAt)}`;
   } else {
-    saveText.textContent = 'Otomatik kayıt açık';
+    saveText.textContent = 'Otomatik kayıt · yalnızca bu cihaz';
   }
 }
 
 function updateMenuMeta(): void {
   const count = Object.keys(store.weeks).length;
-  menuMeta.textContent = count === 0 ? 'Bu tarayıcıda henüz kayıt yok' : `Bu tarayıcıda ${count} hafta kayıtlı`;
+  if (activeUid && cloudState === 'synced') {
+    menuMeta.textContent = count === 0 ? 'Bulut bağlı · henüz hafta yok' : `Bulutta ${count} hafta kayıtlı`;
+  } else {
+    menuMeta.textContent = count === 0 ? 'Bu cihazda henüz kayıt yok' : `Bu cihazda ${count} hafta kayıtlı`;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -486,11 +587,29 @@ function closeDialog(dialog: HTMLDialogElement): void {
   else dialog.removeAttribute('open');
 }
 
+interface ConfirmOptions {
+  eyebrow: string;
+  title: string;
+  text: string;
+  confirmLabel: string;
+  onConfirm: () => void | Promise<void>;
+}
+
+function openConfirm(options: ConfirmOptions): void {
+  confirmEyebrow.textContent = options.eyebrow;
+  confirmTitle.textContent = options.title;
+  confirmText.textContent = options.text;
+  confirmClearBtn.textContent = options.confirmLabel;
+  confirmHandler = options.onConfirm;
+  openDialog(confirmDialog);
+}
+
 /* ------------------------------------------------------------------ */
 /* Menü                                                               */
 /* ------------------------------------------------------------------ */
 
 function openMenu(): void {
+  closeAccountPopover();
   menuPop.hidden = false;
   menuBtn.setAttribute('aria-expanded', 'true');
   updateMenuMeta();
@@ -501,6 +620,604 @@ function closeMenu(returnFocus = false): void {
   menuPop.hidden = true;
   menuBtn.setAttribute('aria-expanded', 'false');
   if (returnFocus) menuBtn.focus();
+}
+
+/* ------------------------------------------------------------------ */
+/* Google girişi & bulut                                               */
+/* ------------------------------------------------------------------ */
+
+function friendlyCloudError(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code ?? '')
+      : '';
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Giriş iptal edildi.';
+    case 'auth/popup-blocked':
+      return 'Açılır pencere engellendi. Tarayıcı izinlerini kontrol et.';
+    case 'auth/network-request-failed':
+    case 'unavailable':
+      return 'İnternet bağlantısı kurulamadı.';
+    case 'auth/unauthorized-domain':
+      return 'Bu alan adı Google girişi için yetkili değil.';
+    case 'permission-denied':
+      return 'Bulut kaydına erişilemedi.';
+    default:
+      return 'Bulut bağlantısında bir sorun oluştu.';
+  }
+}
+
+function initialOf(user: CloudUser): string {
+  const raw = (user.name || user.email || 'G').trim();
+  const initial = Array.from(raw)[0] ?? 'G';
+  return initial.toLocaleUpperCase('tr-TR');
+}
+
+function paintAvatar(container: HTMLElement, user: CloudUser): void {
+  container.replaceChildren();
+  const fallback = document.createElement('span');
+  fallback.className = 'avatar-fallback';
+  fallback.textContent = initialOf(user);
+  container.append(fallback);
+  if (!user.photo) return;
+
+  const img = document.createElement('img');
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.hidden = true;
+  img.addEventListener('load', () => {
+    if (authUser?.uid === user.uid) {
+      img.hidden = false;
+      fallback.hidden = true;
+    }
+  });
+  img.addEventListener('error', () => {
+    img.remove();
+    fallback.hidden = false;
+  });
+  img.src = user.photo;
+  container.append(img);
+}
+
+function renderAuthControls(): void {
+  signInBtn.disabled = authBusy;
+  signInBtnText.textContent = authBusy ? "Google'a bağlanılıyor…" : 'Google ile devam et';
+  accountBtn.setAttribute('aria-busy', String(authBusy));
+}
+
+function renderAuthUI(): void {
+  const user = authUser;
+  accountBtn.classList.toggle('is-guest', !user);
+  accountBtn.classList.toggle('is-user', Boolean(user));
+  accountGuest.hidden = Boolean(user);
+  accountUser.hidden = !user;
+
+  if (user) {
+    paintAvatar(accountBtnIcon, user);
+    const firstName = user.name.trim().split(/\s+/)[0] || 'Hesabım';
+    accountBtnLabel.textContent = firstName;
+    accountBtn.setAttribute('aria-label', `Google hesabı: ${user.name}${user.email ? ` (${user.email})` : ''}`);
+    accountName.textContent = user.name;
+    accountEmail.textContent = user.email || 'Google hesabı';
+    paintAvatar(accountAvatarWrap, user);
+    renderCloudStatusUI();
+  } else {
+    accountBtnIcon.replaceChildren();
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', '#i-google');
+    svg.append(use);
+    accountBtnIcon.append(svg);
+    accountBtnLabel.textContent = 'Google ile giriş';
+    accountBtn.setAttribute('aria-label', 'Google ile giriş yap');
+    accountCloud.classList.remove('is-syncing', 'is-error', 'is-synced');
+    accountCloudText.textContent = '';
+  }
+  renderAuthControls();
+}
+
+function renderCloudStatusUI(): void {
+  if (!authUser) return;
+  accountCloud.classList.toggle('is-syncing', cloudState === 'syncing');
+  accountCloud.classList.toggle('is-error', cloudState === 'error');
+  accountCloud.classList.toggle('is-synced', cloudState === 'synced');
+
+  const count = Object.keys(store.weeks).length;
+  let text: string;
+  if (cloudState === 'error') text = 'Bulut bekliyor — değişiklikler bu cihazda güvende';
+  else if (cloudState === 'synced') text = count === 0 ? 'Bulut bağlı · henüz hafta yok' : `Bulut eşitlendi · ${count} hafta güvende`;
+  else if (cloudReadyUid !== activeUid) text = 'Bulut kayıtların getiriliyor…';
+  else text = 'Buluta kaydediliyor…';
+  accountCloudText.textContent = text;
+
+  const busy = cloudState === 'syncing';
+  syncNowBtn.disabled = busy;
+  syncNowBtn.textContent = busy ? 'Eşitleniyor…' : 'Şimdi eşitle';
+}
+
+function setCloudState(state: CloudState, errorText = ''): void {
+  cloudState = state;
+  cloudErrorText = errorText;
+  renderCloudStatusUI();
+  updateSaveState();
+  updateMenuMeta();
+}
+
+function openAccountPopover(): void {
+  closeMenu();
+  accountPop.hidden = false;
+  accountBtn.setAttribute('aria-expanded', 'true');
+  renderAuthUI();
+}
+
+function closeAccountPopover(returnFocus = false): void {
+  if (accountPop.hidden) return;
+  accountPop.hidden = true;
+  accountBtn.setAttribute('aria-expanded', 'false');
+  if (returnFocus) accountBtn.focus();
+}
+
+function ensureCloudModule(): Promise<CloudModule> {
+  if (cloudModule) return Promise.resolve(cloudModule);
+  if (!cloudInitPromise) {
+    cloudInitPromise = import('./cloud')
+      .then(async (mod) => {
+        cloudModule = mod;
+        await mod.initAuth(handleCloudUser);
+      })
+      .catch((error: unknown) => {
+        cloudInitPromise = null;
+        throw error;
+      });
+  }
+  return cloudInitPromise.then(() => cloudModule as CloudModule);
+}
+
+function scheduleCloudInit(): void {
+  const start = (): void => {
+    void ensureCloudModule()
+      .then((mod) => {
+        const redirectErrorCode = mod.takeRedirectError();
+        if (redirectErrorCode) toast(friendlyCloudError({ code: redirectErrorCode }));
+      })
+      .catch(() => {
+        /* Çevrimdışıysa site yerel modda çalışmaya devam eder. */
+      });
+  };
+  const idleWindow = window as Window & {
+    requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+  };
+  if (typeof idleWindow.requestIdleCallback === 'function') idleWindow.requestIdleCallback(start, { timeout: 1200 });
+  else window.setTimeout(start, 350);
+}
+
+function clearCloudTimers(): void {
+  window.clearTimeout(cloudFlushTimer);
+  window.clearTimeout(cloudRetryTimer);
+  cloudFlushTimer = undefined;
+  cloudRetryTimer = undefined;
+}
+
+function handleCloudUser(user: CloudUser | null): void {
+  if (!user) {
+    authUser = null;
+    if (activeUid) {
+      // Oturum dışarıdan kapandıysa (ör. jeton iptali) bulut işlerini durdur, yerel veriyi koru.
+      clearCloudTimers();
+      activeUid = null;
+      cloudReadyUid = null;
+      cloudState = 'local';
+      cloudErrorText = '';
+      dirtyWeeks.clear();
+      pendingDeletes.clear();
+      renderAuthUI();
+      updateSaveState();
+      updateMenuMeta();
+    } else {
+      renderAuthUI();
+    }
+    return;
+  }
+
+  const sameUser = activeUid === user.uid && authUser !== null;
+  authUser = user;
+  renderAuthUI();
+  if (sameUser) return;
+
+  clearCloudTimers();
+  activeUid = user.uid;
+  cloudReadyUid = null;
+  cloudState = 'syncing';
+  cloudErrorText = '';
+  dirtyWeeks.clear();
+  pendingDeletes.clear();
+  renderAuthUI();
+  updateSaveState();
+  updateMenuMeta();
+  void runFullCloudSync();
+}
+
+function scheduleCloudFlush(delay = 650): void {
+  window.clearTimeout(cloudFlushTimer);
+  cloudFlushTimer = window.setTimeout(() => {
+    cloudFlushTimer = undefined;
+    void flushScheduled();
+  }, delay);
+}
+
+function scheduleCloudRetry(): void {
+  window.clearTimeout(cloudRetryTimer);
+  cloudRetryTimer = window.setTimeout(() => {
+    cloudRetryTimer = undefined;
+    if (!activeUid || !cloudModule) return;
+    if (cloudReadyUid !== activeUid) {
+      void runFullCloudSync();
+    } else if (dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
+      setCloudState('syncing');
+      void flushScheduled();
+    } else {
+      void runFullCloudSync();
+    }
+  }, 8000);
+}
+
+function markCloudWork(dirty: string[], deleted: string[]): void {
+  if (!activeUid) return;
+  for (const key of dirty) {
+    pendingDeletes.delete(key);
+    dirtyWeeks.add(key);
+  }
+  for (const key of deleted) {
+    dirtyWeeks.delete(key);
+    pendingDeletes.add(key);
+  }
+  cloudErrorText = '';
+  if (cloudState !== 'syncing') setCloudState('syncing');
+  if (cloudReadyUid === activeUid && !fullSyncPromise) scheduleCloudFlush(650);
+}
+
+/** Bekleyen silme ve kaydetme işlerini hemen buluta gönderir. */
+async function flushCloudNow(): Promise<boolean> {
+  if (cloudFlushPromise) await cloudFlushPromise;
+  const mod = cloudModule;
+  const uid = activeUid;
+  if (!mod || !uid) return true;
+
+  let failed = false;
+  const run = (async () => {
+    const deletes = [...pendingDeletes];
+    for (const key of deletes) {
+      if (activeUid !== uid) return;
+      if (store.weeks[key]) {
+        // Silme beklerken aynı hafta yeniden oluşturulmuşsa silmek yerine kaydet.
+        pendingDeletes.delete(key);
+        dirtyWeeks.add(key);
+        continue;
+      }
+      try {
+        await mod.removeCloudWeek(uid, key);
+        pendingDeletes.delete(key);
+      } catch (error) {
+        failed = true;
+        cloudErrorText = friendlyCloudError(error);
+      }
+    }
+
+    const dirtyKeys = [...dirtyWeeks].filter((key) => !pendingDeletes.has(key));
+    let stampsChanged = false;
+    for (const key of dirtyKeys) {
+      if (activeUid !== uid) return;
+      const week = store.weeks[key];
+      if (!week) {
+        dirtyWeeks.delete(key);
+        continue;
+      }
+      if (pendingDeletes.has(key)) continue;
+      const stampIso = week.updatedAt ?? new Date().toISOString();
+      if (!week.updatedAt) {
+        week.updatedAt = stampIso;
+        stampsChanged = true;
+      }
+      const payload: CloudWeekPayload = {
+        cells: week.cells,
+        updatedAt: Date.parse(stampIso) || Date.now(),
+      };
+      try {
+        await mod.pushCloudWeek(uid, key, payload);
+        if ((store.weeks[key]?.updatedAt ?? stampIso) === stampIso) dirtyWeeks.delete(key);
+      } catch (error) {
+        failed = true;
+        dirtyWeeks.add(key);
+        cloudErrorText = friendlyCloudError(error);
+      }
+    }
+
+    if (stampsChanged) writeStoreToLocal();
+  })();
+
+  cloudFlushPromise = run
+    .catch(() => {
+      failed = true;
+      cloudErrorText = 'Bulut bağlantısında bir sorun oluştu.';
+    })
+    .then(() => !failed);
+  const ok = await cloudFlushPromise;
+  cloudFlushPromise = null;
+  return ok;
+}
+
+async function flushScheduled(): Promise<void> {
+  if (!activeUid || cloudReadyUid !== activeUid || fullSyncPromise) return;
+  if (dirtyWeeks.size === 0 && pendingDeletes.size === 0) {
+    if (cloudState === 'syncing') setCloudState('synced');
+    return;
+  }
+  const ok = await flushCloudNow();
+  if (!activeUid || cloudReadyUid !== activeUid) return;
+  if (!ok) {
+    setCloudState('error', cloudErrorText || 'Bulut bağlantısı kurulamadı.');
+    scheduleCloudRetry();
+    return;
+  }
+  if (dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
+    setCloudState('syncing');
+    scheduleCloudFlush(90);
+    return;
+  }
+  lastCloudSyncAt = Date.now();
+  setCloudState('synced');
+}
+
+function cleanRemoteWeeks(remote: Record<string, CloudRawWeek>): Record<string, { cells: Record<string, Cell>; updatedAt: number }> {
+  const cleaned: Record<string, { cells: Record<string, Cell>; updatedAt: number }> = {};
+  for (const [key, rawWeek] of Object.entries(remote)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+    const date = parseKey(key);
+    if (Number.isNaN(date.getTime()) || ymd(date) !== key) continue;
+    const cells = sanitizeCells(rawWeek.cells);
+    if (Object.keys(cells).length === 0) continue;
+    cleaned[key] = { cells, updatedAt: rawWeek.updatedAt || 0 };
+  }
+  return cleaned;
+}
+
+/** Bulutla çift yönlü eşitleme: yeni olan kazanır, yalnızca yerelde olan yüklenir. */
+function runFullCloudSync(options: { manual?: boolean } = {}): Promise<void> {
+  if (fullSyncPromise) return fullSyncPromise;
+  if (!cloudModule || !activeUid) return Promise.resolve();
+  const mod = cloudModule;
+  const uid = activeUid;
+
+  fullSyncPromise = (async () => {
+    setCloudState('syncing');
+
+    if (dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
+      const ok = await flushCloudNow();
+      if (!ok) {
+        if (activeUid === uid) {
+          setCloudState('error', cloudErrorText || 'Bulut bağlantısı kurulamadı.');
+          scheduleCloudRetry();
+        }
+        return;
+      }
+    }
+
+    let remoteRaw: Record<string, CloudRawWeek>;
+    try {
+      remoteRaw = await mod.fetchCloudWeeks(uid);
+    } catch (error) {
+      if (activeUid === uid) {
+        setCloudState('error', friendlyCloudError(error));
+        scheduleCloudRetry();
+      }
+      return;
+    }
+    if (activeUid !== uid) return;
+
+    const remote = cleanRemoteWeeks(remoteRaw);
+    const nowIso = new Date().toISOString();
+    const uploadKeys = new Set<string>();
+    let changedLocal = false;
+
+    const allKeys = new Set([...Object.keys(store.weeks), ...Object.keys(remote)]);
+    for (const key of allKeys) {
+      if (pendingDeletes.has(key)) continue;
+      const local = store.weeks[key];
+      const remoteWeek = remote[key];
+      const localTime = local?.updatedAt ? Date.parse(local.updatedAt) || 0 : 0;
+
+      if (local && !remoteWeek) {
+        uploadKeys.add(key);
+      } else if (!local && remoteWeek) {
+        store.weeks[key] = {
+          cells: remoteWeek.cells,
+          updatedAt: remoteWeek.updatedAt ? new Date(remoteWeek.updatedAt).toISOString() : nowIso,
+        };
+        changedLocal = true;
+      } else if (local && remoteWeek) {
+        if (localTime > remoteWeek.updatedAt) {
+          uploadKeys.add(key);
+        } else if (remoteWeek.updatedAt > localTime) {
+          store.weeks[key] = {
+            cells: remoteWeek.cells,
+            updatedAt: new Date(remoteWeek.updatedAt || Date.now()).toISOString(),
+          };
+          changedLocal = true;
+        }
+      }
+    }
+
+    if (changedLocal) {
+      selection = null;
+      drag = null;
+      lastTap = null;
+      cancelPreview();
+      writeStoreToLocal(new Date());
+      renderWeekHeader();
+      refreshBoardAndEditor();
+      updateMenuMeta();
+    }
+
+    // İlk çekme ve birleştirme tamamlandı; bundan sonraki işler kuyruk üzerinden yürür.
+    cloudReadyUid = uid;
+
+    const toUpload = new Set<string>([...uploadKeys, ...dirtyWeeks]);
+    for (const key of pendingDeletes) toUpload.delete(key);
+
+    let failed = false;
+    for (const key of toUpload) {
+      if (activeUid !== uid) return;
+      if (pendingDeletes.has(key)) continue;
+      const week = store.weeks[key];
+      if (!week) {
+        dirtyWeeks.delete(key);
+        continue;
+      }
+      if (!week.updatedAt) week.updatedAt = new Date().toISOString();
+      const stampIso = week.updatedAt;
+      const payload: CloudWeekPayload = { cells: week.cells, updatedAt: Date.parse(stampIso) || Date.now() };
+      try {
+        await mod.pushCloudWeek(uid, key, payload);
+        if ((store.weeks[key]?.updatedAt ?? stampIso) === stampIso) dirtyWeeks.delete(key);
+      } catch (error) {
+        failed = true;
+        dirtyWeeks.add(key);
+        cloudErrorText = friendlyCloudError(error);
+      }
+    }
+
+    if (activeUid !== uid) return;
+    writeStoreToLocal();
+
+    if (failed) {
+      setCloudState('error', cloudErrorText || 'Bulut bağlantısı kurulamadı.');
+      scheduleCloudRetry();
+      return;
+    }
+    if (dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
+      setCloudState('syncing');
+      scheduleCloudFlush(90);
+      return;
+    }
+
+    lastCloudSyncAt = Date.now();
+    cloudReadyUid = uid;
+    setCloudState('synced');
+
+    const total = Object.keys(store.weeks).length;
+    if (options.manual) {
+      toast(total > 0 ? `Eşitlendi · ${total} hafta bulutta güvende.` : 'Eşitlendi · bulutta henüz hafta yok.');
+    } else if (explicitSignIn) {
+      explicitSignIn = false;
+      toast(total > 0 ? `Google ile giriş yapıldı · ${total} hafta buluta eşitlendi.` : 'Google ile giriş yapıldı. Planların artık bulutta saklanacak.');
+    }
+  })()
+    .catch((error: unknown) => {
+      if (activeUid === uid) {
+        setCloudState('error', friendlyCloudError(error));
+        scheduleCloudRetry();
+      }
+    })
+    .finally(() => {
+      fullSyncPromise = null;
+    });
+
+  return fullSyncPromise;
+}
+
+async function startGoogleSignIn(): Promise<void> {
+  if (authBusy) return;
+  authBusy = true;
+  explicitSignIn = true;
+  renderAuthControls();
+  try {
+    const mod = await ensureCloudModule();
+    const redirectErr = mod.takeRedirectError();
+    if (redirectErr) toast(friendlyCloudError({ code: redirectErr }));
+    await mod.signInWithGoogle();
+  } catch (error) {
+    explicitSignIn = false;
+    toast(friendlyCloudError(error));
+  } finally {
+    authBusy = false;
+    renderAuthControls();
+  }
+}
+
+function openSignOutConfirm(): void {
+  if (!authUser) return;
+  closeAccountPopover();
+  const count = Object.keys(store.weeks).length;
+  const name = authUser.email || authUser.name;
+  openConfirm({
+    eyebrow: 'Google hesabı',
+    title: 'Çıkış yap',
+    text: `${name} hesabından çıkıyorsun. Bu cihazdaki yerel plan kopyası silinecek; ${count > 0 ? `${count} haftalık kaydın` : 'kayıtların'} Google hesabına bağlı bulutta güvende kalacak. Tekrar giriş yaptığında geri gelir.`,
+    confirmLabel: 'Çıkış yap',
+    onConfirm: () => performSignOut(),
+  });
+}
+
+async function performSignOut(): Promise<void> {
+  const mod = cloudModule;
+  const uid = activeUid;
+  if (!mod || !uid) return;
+
+  setCloudState('syncing');
+  const flushed = dirtyWeeks.size > 0 || pendingDeletes.size > 0 ? await flushCloudNow() : true;
+  if (!flushed || dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
+    setCloudState('error', cloudErrorText || 'Bekleyen değişiklikler buluta gönderilemedi.');
+    scheduleCloudRetry();
+    toast('Bulut eşitlemesi tamamlanamadı. İnterneti kontrol edip tekrar dene.');
+    return;
+  }
+
+  try {
+    await mod.signOutCloud();
+  } catch (error) {
+    setCloudState('error', friendlyCloudError(error));
+    toast('Çıkış yapılamadı. Tekrar dene.');
+    return;
+  }
+
+  clearCloudTimers();
+  activeUid = null;
+  cloudReadyUid = null;
+  authUser = null;
+  cloudState = 'local';
+  cloudErrorText = '';
+  dirtyWeeks.clear();
+  pendingDeletes.clear();
+  cancelPreview();
+  selection = null;
+  drag = null;
+  lastTap = null;
+  endMenuOpen = false;
+  endMenu.hidden = true;
+  endTrigger.setAttribute('aria-expanded', 'false');
+  closeAccountPopover();
+
+  store = { version: 1, weeks: {} };
+  weekKey = currentWeekKey();
+  focusDay = (new Date().getDay() + 6) % 7;
+  focusCell = { day: focusDay, slot: 0 };
+  draft = { title: '', cat: lastCategory };
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* depolama kapalıysa yoksay */
+  }
+  lastSavedAt = null;
+  storageBroken = false;
+
+  renderAuthUI();
+  renderWeekHeader();
+  refreshBoardAndEditor();
+  updateSaveState();
+  updateMenuMeta();
+  toast('Çıkış yapıldı. Kayıtların bulutta güvende.');
 }
 
 /* ------------------------------------------------------------------ */
@@ -764,6 +1481,8 @@ function updateCharCount(): void {
 }
 
 function renderEditor(): void {
+  if (endMenuOpen) closeEndMenu(false);
+
   if (!selection) {
     editorLayer.hidden = true;
     document.body.classList.remove('has-editor');
@@ -781,15 +1500,7 @@ function renderEditor(): void {
   editorSwatch.dataset.day = String(selection.day);
   editorEyebrow.textContent = meta.anyFilled ? 'Aktivitiyi düzenle' : 'Yeni aktivite';
   editorTitle.textContent = `${dayName} · ${hourLabel(startHour)}–${hourLabel(endHour)}${meta.count > 1 ? ` · ${meta.count} saat` : ''}`;
-
-  // Bitiş saati seçenekleri
-  const options: string[] = [];
-  for (let slot = selection.start; slot < SLOT_COUNT; slot++) {
-    const duration = slot - selection.start + 1;
-    options.push(`<option value="${slot}">${hourLabel(FIRST_HOUR + slot + 1)}${duration > 1 ? ` · ${duration} saat` : ''}</option>`);
-  }
-  endSelect.innerHTML = options.join('');
-  endSelect.value = String(selection.end);
+  endTriggerText.textContent = hourLabel(endHour);
 
   activityInput.value = draft.title;
   updateCharCount();
@@ -809,6 +1520,146 @@ function renderEditor(): void {
   editorLayer.classList.toggle('has-existing', meta.anyFilled);
 }
 
+/* ---------- Bitiş saati menüsü (yukarı açılır, sayfaya bağlı) ---------- */
+
+function buildEndOptions(sel: Selection): { slot: number; label: string; duration: number }[] {
+  const list: { slot: number; label: string; duration: number }[] = [];
+  for (let slot = sel.start; slot < SLOT_COUNT; slot++) {
+    list.push({
+      slot,
+      label: hourLabel(FIRST_HOUR + slot + 1),
+      duration: slot - sel.start + 1,
+    });
+  }
+  return list;
+}
+
+function positionEndMenu(): void {
+  if (!endMenuOpen) return;
+  const rect = endTrigger.getBoundingClientRect();
+  const viewportW = window.innerWidth;
+  const viewportH = window.innerHeight;
+  const width = Math.min(236, viewportW - 16);
+  const left = Math.max(8, Math.min(rect.right - width, viewportW - width - 8));
+  const spaceAbove = rect.top - 12;
+  const spaceBelow = viewportH - rect.bottom - 12;
+
+  endMenu.style.width = `${width}px`;
+  endMenu.style.left = `${left}px`;
+
+  if (spaceAbove >= 170 || spaceAbove >= spaceBelow) {
+    endMenu.style.top = 'auto';
+    endMenu.style.bottom = `${viewportH - rect.top + 8}px`;
+    endMenu.style.maxHeight = `${Math.max(128, Math.min(304, spaceAbove - 6))}px`;
+  } else {
+    endMenu.style.bottom = 'auto';
+    endMenu.style.top = `${rect.bottom + 8}px`;
+    endMenu.style.maxHeight = `${Math.max(128, Math.min(304, spaceBelow - 6))}px`;
+  }
+}
+
+function paintEndHighlight(scroll = true): void {
+  const items = endMenu.querySelectorAll<HTMLElement>('.end-option');
+  items.forEach((item, index) => item.classList.toggle('is-active', index === endHighlight));
+  const active = endOptions[endHighlight];
+  if (!active) return;
+  endTrigger.setAttribute('aria-activedescendant', `endOpt-${active.slot}`);
+  if (!scroll) return;
+  const el = items[endHighlight];
+  if (!el) return;
+  const menuBox = endMenu.getBoundingClientRect();
+  const optBox = el.getBoundingClientRect();
+  if (optBox.top < menuBox.top + 6) endMenu.scrollTop -= menuBox.top + 6 - optBox.top;
+  else if (optBox.bottom > menuBox.bottom - 6) endMenu.scrollTop += optBox.bottom - menuBox.bottom + 6;
+}
+
+function openEndMenu(): void {
+  if (!selection || endMenuOpen) return;
+  endOptions = buildEndOptions(selection);
+  const selectedIndex = endOptions.findIndex((opt) => opt.slot === selection?.end);
+  endHighlight = selectedIndex >= 0 ? selectedIndex : 0;
+
+  endMenu.innerHTML = endOptions
+    .map(
+      (opt) =>
+        `<li class="end-option" id="endOpt-${opt.slot}" role="option" data-end-slot="${opt.slot}" aria-selected="${opt.slot === selection?.end}"><span class="end-time">${opt.label}</span><span class="end-dur">${opt.duration} saat</span><svg class="end-check" aria-hidden="true"><use href="#i-check"></use></svg></li>`,
+    )
+    .join('');
+
+  endMenu.hidden = false;
+  endMenuOpen = true;
+  endTrigger.setAttribute('aria-expanded', 'true');
+  positionEndMenu();
+  paintEndHighlight();
+}
+
+function closeEndMenu(returnFocus = false): void {
+  if (!endMenuOpen) return;
+  endMenuOpen = false;
+  endMenu.hidden = true;
+  endTrigger.setAttribute('aria-expanded', 'false');
+  endTrigger.removeAttribute('aria-activedescendant');
+  if (returnFocus) endTrigger.focus({ preventScroll: true });
+}
+
+function pickEndOption(slot: number): void {
+  if (!selection) {
+    closeEndMenu(false);
+    return;
+  }
+  const typedTitle = draft.title;
+  const typedCat = draft.cat;
+  selection = { ...selection, end: Math.max(selection.start, Math.min(SLOT_COUNT - 1, slot)) };
+  if (typedTitle.trim()) {
+    // Kullanıcının yazdığı başlık ve seçtiği renk, aralık uzatılıp kısaltılırken korunur.
+    draft = { title: typedTitle, cat: typedCat };
+  } else {
+    deriveDraft(selection, typedCat);
+  }
+  closeEndMenu(false);
+  applySelectionToDom();
+  renderEditor();
+  // Bitiş saatini seçen kullanıcı büyük olasılıkla sıradaki adıma (başlığı yazmaya) geçecek.
+  focusEditorInput();
+}
+
+function handleEndTriggerKeyDown(event: KeyboardEvent): void {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const key = event.key;
+
+  if (key === 'ArrowDown' || key === 'ArrowUp' || key === 'Home' || key === 'End') {
+    event.preventDefault();
+    if (!endMenuOpen) {
+      openEndMenu();
+      return;
+    }
+    if (key === 'Home') endHighlight = 0;
+    else if (key === 'End') endHighlight = endOptions.length - 1;
+    else {
+      const step = key === 'ArrowDown' ? 1 : -1;
+      endHighlight = (endHighlight + step + endOptions.length) % endOptions.length;
+    }
+    paintEndHighlight();
+    return;
+  }
+
+  if (key === 'Enter' || key === ' ') {
+    event.preventDefault();
+    if (!endMenuOpen) openEndMenu();
+    else if (endOptions[endHighlight]) pickEndOption(endOptions[endHighlight].slot);
+    return;
+  }
+
+  if (key === 'Escape' && endMenuOpen) {
+    event.preventDefault();
+    event.stopPropagation();
+    closeEndMenu(true);
+    return;
+  }
+
+  if (key === 'Tab' && endMenuOpen) closeEndMenu(false);
+}
+
 function refreshBoardAndEditor(): void {
   renderBoard();
   renderEditor();
@@ -816,6 +1667,14 @@ function refreshBoardAndEditor(): void {
 
 function focusEditorInput(): void {
   activityInput.focus({ preventScroll: true });
+}
+
+function syncRovingTabindex(): void {
+  grid.querySelectorAll<HTMLElement>('.cell[tabindex="0"]').forEach((cell) => {
+    cell.tabIndex = -1;
+  });
+  const el = grid.querySelector<HTMLElement>(`.cell[data-day="${focusCell.day}"][data-slot="${focusCell.slot}"]`);
+  if (el) el.tabIndex = 0;
 }
 
 function focusCellEl(day: number, slot: number): void {
@@ -826,6 +1685,36 @@ function focusCellEl(day: number, slot: number): void {
   });
   el.tabIndex = 0;
   el.focus({ preventScroll: false });
+}
+
+/** Seçim sınıflarını yalnızca etkilenen hücrelerde günceller; tüm tahtayı yeniden çizmez. */
+function paintSelectionClasses(sel: Selection | null): void {
+  grid.querySelectorAll<HTMLElement>('.cell.is-selected').forEach((el) => {
+    el.classList.remove('is-selected', 'sel-start', 'sel-end');
+  });
+  if (!sel) return;
+  for (let slot = sel.start; slot <= sel.end; slot++) {
+    const el = grid.querySelector<HTMLElement>(`.cell[data-day="${sel.day}"][data-slot="${slot}"]`);
+    if (!el) continue;
+    el.classList.add('is-selected');
+    if (slot === sel.start) el.classList.add('sel-start');
+    if (slot === sel.end) el.classList.add('sel-end');
+  }
+}
+
+function cancelPreview(): void {
+  if (previewRaf) {
+    cancelAnimationFrame(previewRaf);
+    previewRaf = 0;
+  }
+  previewSelection = null;
+}
+
+/** Aktif seçimi DOM'a yansıtır (hızlı yol: tablo yeniden kurulmaz). */
+function applySelectionToDom(): void {
+  cancelPreview();
+  paintSelectionClasses(selection);
+  syncRovingTabindex();
 }
 
 /* ------------------------------------------------------------------ */
@@ -842,14 +1731,16 @@ function selectCell(day: number, slot: number, expandBlock: boolean): void {
   }
   deriveDraft(selection);
   focusCell = { day, slot: selection.start };
-  refreshBoardAndEditor();
+  applySelectionToDom();
+  renderEditor();
 }
 
 function deselect(restoreFocus: boolean): void {
   if (!selection) return;
   focusCell = { day: selection.day, slot: selection.start };
   selection = null;
-  refreshBoardAndEditor();
+  applySelectionToDom();
+  renderEditor();
   if (restoreFocus) focusCellEl(focusCell.day, focusCell.slot);
 }
 
@@ -935,11 +1826,13 @@ function deleteSelection(): void {
       removed++;
     }
   }
-  if (Object.keys(week.cells).length === 0) delete store.weeks[weekKey];
+  const weekEmptied = Object.keys(week.cells).length === 0;
+  if (weekEmptied) delete store.weeks[weekKey];
   if (removed === 0) return;
 
   draft = { title: '', cat: draft.cat };
-  persist();
+  if (weekEmptied) persist({ touchCurrent: false, deleted: [weekKey] });
+  else persist();
   refreshBoardAndEditor();
   focusEditorInput();
   toast(removed === 1 ? 'Saat temizlendi.' : `${removed} saatlik aralık temizlendi.`);
@@ -993,8 +1886,15 @@ function openClearConfirm(): void {
     toast('Bu hafta zaten boş.');
     return;
   }
-  confirmText.textContent = `${boardTitle.textContent} (${weekRange.textContent}) içindeki ${count} saatlik plan ve ilerleme silinecek. Bu işlem geri alınamaz.`;
-  openDialog(confirmDialog);
+  const weekName = boardTitle.textContent ?? 'Bu hafta';
+  const cloudNote = activeUid ? ' Bulut kaydından da kaldırılacak.' : '';
+  openConfirm({
+    eyebrow: 'Emin misin?',
+    title: 'Bu haftayı temizle',
+    text: `${weekName} (${weekRange.textContent ?? ''}) içindeki ${count} saatlik plan ve ilerleme silinecek.${cloudNote} Bu işlem geri alınamaz.`,
+    confirmLabel: 'Haftayı temizle',
+    onConfirm: clearCurrentWeek,
+  });
 }
 
 function clearCurrentWeek(): void {
@@ -1004,10 +1904,11 @@ function clearCurrentWeek(): void {
   selection = null;
   drag = null;
   lastTap = null;
+  cancelPreview();
   draft = { title: '', cat: lastCategory };
-  persist();
+  persist({ touchCurrent: false, deleted: [weekKey] });
+  renderWeekHeader();
   refreshBoardAndEditor();
-  closeDialog(confirmDialog);
   toast(`${boardTitle.textContent} temizlendi.`);
 }
 
@@ -1053,17 +1954,21 @@ async function handleImportFile(file: File): Promise<void> {
     toast('Bu dosya geçerli bir Hafta Tahtası yedeği değil.');
     return;
   }
-  const importedWeeks = Object.keys(imported.weeks).length;
+  const nowIso = new Date().toISOString();
+  const importedKeys: string[] = [];
   for (const [key, week] of Object.entries(imported.weeks)) {
+    week.updatedAt = nowIso;
     store.weeks[key] = week;
+    importedKeys.push(key);
   }
   selection = null;
   drag = null;
   lastTap = null;
+  cancelPreview();
   draft = { title: '', cat: lastCategory };
-  persist();
+  persist({ touchCurrent: false, dirty: importedKeys });
   refreshBoardAndEditor();
-  toast(`${importedWeeks} hafta içe aktarıldı.`);
+  toast(`${Object.keys(imported.weeks).length} hafta içe aktarıldı.`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1077,13 +1982,19 @@ function cellFromEvent(target: EventTarget | null): HTMLElement | null {
 }
 
 function paintPreview(sel: Selection): void {
-  grid.querySelectorAll<HTMLElement>('.cell').forEach((el) => {
-    const day = Number(el.dataset.day);
-    const slot = Number(el.dataset.slot);
-    const inside = day === sel.day && slot >= sel.start && slot <= sel.end;
-    el.classList.toggle('is-selected', inside);
-    el.classList.toggle('sel-start', inside && slot === sel.start);
-    el.classList.toggle('sel-end', inside && slot === sel.end);
+  previewSelection = sel;
+  if (previewRaf) return;
+  previewRaf = requestAnimationFrame(() => {
+    previewRaf = 0;
+    if (!previewSelection) return;
+    paintSelectionClasses(previewSelection);
+    const active = grid.querySelector<HTMLElement>(`.cell[data-day="${previewSelection.day}"][data-slot="${previewSelection.start}"]`);
+    if (active) {
+      grid.querySelectorAll<HTMLElement>('.cell[tabindex="0"]').forEach((cell) => {
+        cell.tabIndex = -1;
+      });
+      active.tabIndex = 0;
+    }
   });
 }
 
@@ -1123,6 +2034,7 @@ function finishDrag(event: PointerEvent): void {
   if (!drag || event.pointerId !== drag.pointerId) return;
   if (event.type === 'pointercancel') {
     drag = null;
+    cancelPreview();
     renderBoard();
     return;
   }
@@ -1140,7 +2052,8 @@ function finishDrag(event: PointerEvent): void {
     selection = next;
     deriveDraft(next);
     focusCell = { day: next.day, slot: next.start };
-    refreshBoardAndEditor();
+    applySelectionToDom();
+    renderEditor();
     focusEditorInput();
     return;
   }
@@ -1254,9 +2167,11 @@ function bindEvents(): void {
     else closeMenu();
   });
   document.addEventListener('pointerdown', (event) => {
-    if (menuPop.hidden) return;
     const target = event.target;
-    if (target instanceof Node && !menuPop.contains(target) && !menuBtn.contains(target)) closeMenu();
+    if (!(target instanceof Node)) return;
+    if (!menuPop.hidden && !menuPop.contains(target) && !menuBtn.contains(target)) closeMenu();
+    if (!accountPop.hidden && !accountPop.contains(target) && !accountBtn.contains(target)) closeAccountPopover();
+    if (endMenuOpen && !endMenu.contains(target) && !endTrigger.contains(target)) closeEndMenu(false);
   });
   menuPop.addEventListener('click', (event) => {
     const btn = (event.target as Element).closest<HTMLButtonElement>('[data-menu]');
@@ -1269,6 +2184,20 @@ function bindEvents(): void {
       importFile.click();
     } else if (action === 'clear') openClearConfirm();
   });
+
+  // Google hesabı
+  accountBtn.addEventListener('click', () => {
+    if (accountPop.hidden) openAccountPopover();
+    else closeAccountPopover();
+  });
+  signInBtn.addEventListener('click', () => {
+    void startGoogleSignIn();
+  });
+  syncNowBtn.addEventListener('click', () => {
+    if (cloudState === 'syncing') return;
+    void runFullCloudSync({ manual: true });
+  });
+  signOutBtn.addEventListener('click', openSignOutConfirm);
 
   // Hafta gezinme
   prevWeekBtn.addEventListener('click', () => goToWeek(ymd(addDays(parseKey(weekKey), -7))));
@@ -1384,21 +2313,40 @@ function bindEvents(): void {
     editorSubmit.disabled = draft.title.trim().length === 0;
   });
   editorClose.addEventListener('click', () => deselect(true));
-  endSelect.addEventListener('change', () => {
-    if (!selection) return;
-    const nextEnd = Number(endSelect.value);
-    if (!Number.isFinite(nextEnd) || nextEnd < selection.start) return;
-    const typedTitle = draft.title;
-    const typedCat = draft.cat;
-    selection = { ...selection, end: Math.min(SLOT_COUNT - 1, nextEnd) };
-    if (typedTitle.trim()) {
-      // Kullanıcının yazdığı başlık ve seçtiği renk, aralık uzatılıp kısaltılırken korunur.
-      draft = { title: typedTitle, cat: typedCat };
-    } else {
-      deriveDraft(selection, typedCat);
-    }
-    refreshBoardAndEditor();
+
+  // Bitiş saati menüsü
+  endTrigger.addEventListener('click', () => {
+    if (endMenuOpen) closeEndMenu(false);
+    else openEndMenu();
   });
+  endTrigger.addEventListener('keydown', handleEndTriggerKeyDown);
+  endMenu.addEventListener('click', (event) => {
+    const option = (event.target as Element).closest<HTMLElement>('[data-end-slot]');
+    if (!option) return;
+    pickEndOption(Number(option.dataset.endSlot));
+  });
+  endMenu.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    const option = (event.target as Element).closest<HTMLElement>('[data-end-slot]');
+    if (!option) return;
+    const index = endOptions.findIndex((opt) => opt.slot === Number(option.dataset.endSlot));
+    if (index < 0 || index === endHighlight) return;
+    endHighlight = index;
+    paintEndHighlight(false);
+  });
+  window.addEventListener('resize', () => {
+    if (endMenuOpen) closeEndMenu(false);
+  });
+  window.addEventListener(
+    'scroll',
+    (event) => {
+      if (!endMenuOpen) return;
+      if (event.target instanceof Node && endMenu.contains(event.target)) return;
+      closeEndMenu(false);
+    },
+    true,
+  );
+
   editorCats.addEventListener('click', (event) => {
     const btn = (event.target as Element).closest<HTMLButtonElement>('[data-cat]');
     if (!btn) return;
@@ -1437,7 +2385,12 @@ function bindEvents(): void {
       if (event.target === dialog) closeDialog(dialog);
     });
   });
-  confirmClearBtn.addEventListener('click', clearCurrentWeek);
+  confirmClearBtn.addEventListener('click', () => {
+    const handler = confirmHandler;
+    confirmHandler = null;
+    closeDialog(confirmDialog);
+    if (handler) void handler();
+  });
 
   // İçe aktarma
   importFile.addEventListener('change', () => {
@@ -1459,10 +2412,42 @@ function bindEvents(): void {
       closeMenu(true);
       return;
     }
+    if (!accountPop.hidden) {
+      closeAccountPopover(true);
+      return;
+    }
+    if (endMenuOpen) {
+      closeEndMenu(true);
+      return;
+    }
     if (selection) {
       event.preventDefault();
       deselect(true);
     }
+  });
+
+  // Çevrimiçi olunca bekleyen bulut işlerini hemen dene
+  window.addEventListener('online', () => {
+    if (!activeUid || !cloudModule) return;
+    window.clearTimeout(cloudRetryTimer);
+    cloudRetryTimer = undefined;
+    if (cloudReadyUid !== activeUid) {
+      void runFullCloudSync();
+    } else if (dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
+      setCloudState('syncing');
+      void flushScheduled();
+    } else if (cloudState === 'error') {
+      void runFullCloudSync();
+    }
+  });
+
+  // Sekmeye geri dönüldüğünde (20 sn+) buluttaki değişiklikleri sessizce çek
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!activeUid || !cloudModule || cloudReadyUid !== activeUid) return;
+    if (fullSyncPromise || cloudFlushPromise || dirtyWeeks.size > 0 || pendingDeletes.size > 0) return;
+    if (Date.now() - lastCloudSyncAt < 20_000) return;
+    void runFullCloudSync();
   });
 
   // Duyarlı görünüm: kullanıcı kendisi seçmediyse telefon/tablette gün görünümüne geç
@@ -1482,14 +2467,31 @@ function bindEvents(): void {
 
   // Sekmeler arası eşitleme
   window.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_KEY || !event.newValue) return;
+    if (event.key !== STORAGE_KEY) return;
+    if (event.newValue === null) {
+      store = { version: 1, weeks: {} };
+      lastSavedAt = null;
+      if (selection) {
+        selection = null;
+        drag = null;
+        cancelPreview();
+      }
+      renderWeekHeader();
+      refreshBoardAndEditor();
+      updateSaveState();
+      updateMenuMeta();
+      return;
+    }
     try {
       const parsed = parseStore(JSON.parse(event.newValue), true);
       if (!parsed) return;
       store = parsed;
       const updated = store.updatedAt ? new Date(store.updatedAt) : null;
       lastSavedAt = updated && !Number.isNaN(updated.getTime()) ? updated : null;
-      if (selection) deriveDraft(selection);
+      if (selection) {
+        cancelPreview();
+        deriveDraft(selection);
+      }
       renderWeekHeader();
       refreshBoardAndEditor();
       updateSaveState();
@@ -1499,8 +2501,12 @@ function bindEvents(): void {
     }
   });
 
-  // Topbar dışına tıklayınca menüyü kapat (pointerdown yakalayıcısı yeterli olmadıysa)
-  window.addEventListener('blur', () => closeMenu());
+  // Pencere odağını yitirince açık menüleri kapat
+  window.addEventListener('blur', () => {
+    closeMenu();
+    closeAccountPopover();
+    if (endMenuOpen) closeEndMenu(false);
+  });
 }
 
 function findFirstEmptySlot(day: number): { day: number; slot: number } {
@@ -1542,6 +2548,8 @@ function init(): void {
   refreshBoardAndEditor();
   updateSaveState();
   updateMenuMeta();
+  renderAuthUI();
+  scheduleCloudInit();
 
   if (loaded.error) {
     window.setTimeout(() => toast('Kayıtlı veriler okunamadı; boş bir tahtayla başladın.'), 500);

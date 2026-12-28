@@ -5,5 +5,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     outDir: 'dist',
+    // Firebase SDK'sı ayrı ve tembel yüklenen bir parçadır; ilk açılış paketini etkilemez.
+    chunkSizeWarningLimit: 700,
   },
 });
