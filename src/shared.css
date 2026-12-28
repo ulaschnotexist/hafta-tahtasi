@@ -6,6 +6,7 @@
 /* Kısa içerikli sayfalarda altbilgiyi ekranın dibine yasla; içerik uzunsa arada boşluk kalsın. */
 body[data-page] {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
 }

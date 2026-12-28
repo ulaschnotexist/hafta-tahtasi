@@ -38,6 +38,8 @@
 }
 
 html {
+  /* Altbilginin altında kalan iOS güvenli alan / tarayıcı zemini koyu kalsın. */
+  background-color: var(--ink);
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
@@ -47,6 +49,7 @@ body.landing-body {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   background: var(--paper);
   color: var(--ink);
@@ -274,6 +277,7 @@ svg {
   position: sticky;
   top: 0;
   z-index: 60;
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1.7px solid var(--ink);
   background: var(--paper);
 }
@@ -834,7 +838,7 @@ body[data-page='home'] > main {
 
 .site-foot {
   margin-top: auto;
-  padding: 30px 0 18px;
+  padding: 30px 0 calc(18px + env(safe-area-inset-bottom, 0px));
   background: var(--ink);
   color: var(--paper-light);
 }

@@ -48,6 +48,8 @@
 }
 
 html {
+  /* Altbilginin altında kalan iOS güvenli alan / tarayıcı zemini koyu kalsın. */
+  background-color: var(--ink);
   scroll-behavior: smooth;
   scroll-padding-top: 20px;
   -webkit-text-size-adjust: 100%;
@@ -225,6 +227,7 @@ p {
 .topbar {
   position: relative;
   z-index: 700;
+  padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 1.7px solid var(--ink);
   background: var(--paper);
 }
@@ -264,9 +267,14 @@ p {
 
 .brand-mark i {
   display: block;
-  width: 4.5px;
+  width: 5px;
+  border: 1.4px solid var(--ink);
   border-radius: 2px;
   background: var(--ink);
+}
+
+.brand-mark-light i {
+  border-color: var(--paper-light);
 }
 
 .brand-mark i:nth-child(1) {
@@ -2345,6 +2353,7 @@ kbd {
 
 .site-footer {
   margin-top: clamp(48px, 5.4vw, 72px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   border-top: 1.8px solid var(--ink);
   background: var(--ink);
   color: var(--paper-light);
@@ -2484,14 +2493,29 @@ kbd {
 /* ---------- Düzenleyici (alt panel) ---------- */
 
 .editor-layer {
+  --editor-pad-x: 16px;
+  --editor-pad-top: 16px;
+  --editor-pad-bottom: 16px;
+  --editor-safe-bottom: env(safe-area-inset-bottom, 0px);
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: var(--app-vv-height, 100dvh);
+  transform: translateY(var(--app-vv-top, 0px));
   z-index: 900;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: var(--editor-pad-top) var(--editor-pad-x) calc(var(--editor-pad-bottom) + var(--editor-safe-bottom));
   pointer-events: none;
+}
+
+/* Klavye açıkken görünür alanın (visualViewport) tam üstüne yaslan; alt güvenli boşluğu sıfırla. */
+.keyboard-open .editor-layer {
+  --editor-pad-top: 8px;
+  --editor-pad-bottom: 10px;
+  --editor-safe-bottom: 0px;
 }
 
 .editor-layer::before {
@@ -2507,7 +2531,7 @@ kbd {
 .editor {
   position: relative;
   width: min(1140px, 100%);
-  max-height: calc(100dvh - 24px);
+  max-height: calc(var(--app-vv-height, 100dvh) - var(--editor-pad-top, 16px) - var(--editor-pad-bottom, 16px) - var(--editor-safe-bottom, 0px));
   padding: 15px 20px 13px;
   border: 1.8px solid var(--ink);
   border-radius: 20px;
@@ -3938,7 +3962,9 @@ kbd {
   }
 
   .editor-layer {
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+    --editor-pad-x: 8px;
+    --editor-pad-top: 8px;
+    --editor-pad-bottom: 8px;
   }
   .editor-layer::before {
     height: 140px;

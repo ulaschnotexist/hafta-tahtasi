@@ -1860,6 +1860,7 @@ function renderEditor(options: { live?: boolean } = {}): void {
 
   editorLayer.hidden = false;
   document.body.classList.add('has-editor');
+  syncAppViewport();
 
   const meta = selectionMeta(selection);
   const startHour = FIRST_HOUR + selection.start;
@@ -3299,8 +3300,26 @@ function refreshBoardAndEditor(): void {
   renderEditor();
 }
 
+/**
+ * Görünür alanı (iOS/Android klavye açıldığında küçülen visualViewport) CSS değişkenlerine yazar.
+ * Düzenleyici paneli klavyenin üstünde kalacak şekilde bu alana yaslanır.
+ */
+function syncAppViewport(): void {
+  const vv = window.visualViewport;
+  const height = Math.max(1, Math.round(vv ? vv.height : window.innerHeight));
+  const top = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
+  const root = document.documentElement;
+  root.style.setProperty('--app-vv-height', `${height}px`);
+  root.style.setProperty('--app-vv-top', `${top}px`);
+  const keyboardOpen = Boolean(vv && window.innerHeight - vv.height > 120);
+  root.classList.toggle('keyboard-open', keyboardOpen);
+}
+
 function focusEditorInput(): void {
   activityInput.focus({ preventScroll: true });
+  syncAppViewport();
+  window.setTimeout(syncAppViewport, 120);
+  window.setTimeout(syncAppViewport, 360);
 }
 
 function syncRovingTabindex(): void {
@@ -4158,6 +4177,28 @@ function bindEvents(): void {
     focusCell = { day, slot: 0 };
     setView('day', day);
     scrollToBoard();
+  });
+
+  // Görünür alan / klavye takibi: düzenleyici klavyenin üstünde kalır.
+  syncAppViewport();
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', syncAppViewport);
+    window.visualViewport.addEventListener('scroll', syncAppViewport);
+  }
+  window.addEventListener('resize', syncAppViewport);
+  window.addEventListener('orientationchange', () => {
+    window.setTimeout(syncAppViewport, 180);
+  });
+  document.addEventListener('focusin', (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('#editorLayer')) return;
+    syncAppViewport();
+    window.setTimeout(syncAppViewport, 120);
+    window.setTimeout(syncAppViewport, 360);
+  });
+  document.addEventListener('focusout', (event) => {
+    if (!(event.target instanceof Element) || !event.target.closest('#editorLayer')) return;
+    window.setTimeout(syncAppViewport, 120);
+    window.setTimeout(syncAppViewport, 360);
   });
 
   // Düzenleyici
