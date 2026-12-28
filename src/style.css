@@ -4230,3 +4230,26 @@ kbd {
     font-size: 10px;
   }
 }
+
+/* ---------- iOS Safari alt kenar tinta şeridi ---------- */
+
+.edge-bottom {
+  display: none;
+}
+
+html.is-ios .edge-bottom {
+  display: block;
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 45;
+  height: max(14px, env(safe-area-inset-bottom, 0px));
+  background-color: var(--paper);
+  pointer-events: none;
+  transition: background-color 0.16s ease;
+}
+
+html.is-ios .edge-bottom.is-dark {
+  background-color: var(--ink);
+}

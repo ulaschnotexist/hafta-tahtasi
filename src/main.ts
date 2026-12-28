@@ -1,3 +1,4 @@
+import { initMobileEdge } from './mobile-edge';
 import '@fontsource/anton/latin-ext-400.css';
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/space-grotesk/wght.css';
@@ -5710,6 +5711,7 @@ function init(): void {
   setActiveNav();
   updateSharedCountBadge();
   renderAuthUI();
+  initMobileEdge();
 
   if (IS_SHARED_PAGE) {
     applySharedLayout();

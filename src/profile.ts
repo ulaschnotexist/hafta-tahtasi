@@ -8,6 +8,7 @@ import '@fontsource/space-mono/latin-700.css';
 import type { CloudUser } from './cloud';
 import { applyI18n, t } from './i18n';
 import { renderSiteAccount } from './site-account';
+import { initMobileEdge } from './mobile-edge';
 import {
   PROFILE_COLORS,
   cacheAccount,
@@ -39,6 +40,7 @@ const accountEl = $<HTMLDivElement>('profileAccount');
 
 applyI18n(document);
 renderSiteAccount(document);
+initMobileEdge();
 
 const profile: LocalProfile = loadLocalProfile();
 let draftName = profile.name;
