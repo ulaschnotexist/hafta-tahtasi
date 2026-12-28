@@ -44,6 +44,9 @@
     <rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2" />
     <path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
   </symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24">
+    <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+  </symbol>
   <symbol id="i-eye" viewBox="0 0 24 24">
     <path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
     <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2" />
@@ -145,22 +148,24 @@
         <p class="eyebrow">Hafta Tahtam</p>
         <h1>Haftanı saat saat planla</h1>
       </div>
-      <p class="page-head-note">Bir saati seç, ne yapacağını yaz. Her şey otomatik kaydedilir; <a href="./paylasim.html">paylaşımlı haftalarla</a> birlikte de planlayabilirsin.</p>
+      <p class="page-head-note">Bir saati seç, ne yapacağını yaz. Her şey otomatik kaydedilir. <a href="./paylasim.html">Paylaşımlı Haftalar</a> buradan ayrı ilerler; buradaki değişiklikler paylaştığın haftaları etkilemez.</p>
     </div>
 
     <!-- Paylaşımlı Haftalar (yalnızca paylaşım sayfasında görünür) -->
     <div class="shared-hub" id="sharedHub" hidden>
       <div class="shared-hub-head">
-        <div>
+        <div class="shared-hub-intro">
           <p class="eyebrow">Birlikte planlayın</p>
           <h1 id="sharedHubTitle">Paylaşımlı Haftalar</h1>
+          <p class="shared-hub-lead">Bir haftayı ya da tarihsiz genel bir düzeni bağlantıyla paylaş. Açan kişi canlı görsün; istersen birlikte düzenleyin.</p>
         </div>
-        <p class="shared-hub-lead">Bir haftayı bağlantıyla paylaş; karşındaki kişi aynı tahtayı canlı görsün, izin verirsen birlikte doldursun.</p>
+        <div class="shared-hub-actions" id="sharedHubActions">
+          <button class="btn btn-ink shared-new-btn" id="openCreateShareBtn" type="button" hidden>
+            <svg aria-hidden="true"><use href="#i-plus"></use></svg><span>Yeni paylaşım</span>
+          </button>
+        </div>
       </div>
-      <div class="shared-strip" aria-label="Paylaşılan haftalar">
-        <div class="share-create-slot" id="shareCreateSlot"></div>
-        <div class="shared-list" id="sharedList"></div>
-      </div>
+      <div class="shared-list" id="sharedList" aria-label="Paylaşılan haftalar"></div>
       <div class="shared-detail" id="sharedDetail" hidden></div>
     </div>
 
@@ -376,6 +381,50 @@
       </button>
     </div>
   </div>
+</dialog>
+
+<!-- Yeni paylaşım -->
+<dialog class="modal modal-small share-create-dialog" id="shareCreateDialog" aria-labelledby="shareCreateTitle">
+  <form class="modal-card share-create-form" id="shareCreateForm" novalidate>
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Yeni paylaşım</p>
+        <h2 id="shareCreateTitle">Bir hafta paylaş</h2>
+      </div>
+      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="shareCreateDialog" aria-label="Pencereyi kapat">
+        <svg><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <div class="share-form-body">
+      <label class="share-form-field" for="shareWeekSelect">
+        <span class="share-form-label">Hafta</span>
+        <select id="shareWeekSelect"></select>
+      </label>
+      <label class="share-form-field" id="shareTitleField" for="shareTitleInput" hidden>
+        <span class="share-form-label">Haftanın adı</span>
+        <input id="shareTitleInput" type="text" maxlength="60" placeholder="Örn. Genel Hafta" autocomplete="off" />
+        <small class="share-form-help">Tarihsiz, boş başlayan genel bir düzen.</small>
+      </label>
+      <fieldset class="share-form-perm">
+        <legend class="share-form-label">Bağlantıyı açanlar</legend>
+        <div class="share-form-perm-opts">
+          <label class="share-choice">
+            <input type="radio" name="sharePermission" value="viewer" />
+            <span class="share-choice-body"><svg aria-hidden="true"><use href="#i-eye"></use></svg><b>Görüntüleme</b><small>Yalnızca görür</small></span>
+          </label>
+          <label class="share-choice">
+            <input type="radio" name="sharePermission" value="editor" checked />
+            <span class="share-choice-body"><svg aria-hidden="true"><use href="#i-pencil"></use></svg><b>Düzenleme</b><small>Birlikte değiştirir</small></span>
+          </label>
+        </div>
+      </fieldset>
+      <p class="share-form-note" id="shareCreateNote">Seçilen haftanın bir kopyası paylaşılır; Hafta Tahtam’daki kişisel planın ayrı kalır.</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close-dialog="shareCreateDialog">Vazgeç</button>
+      <button class="btn btn-ink" id="shareCreateSubmit" type="submit">Bağlantı oluştur</button>
+    </div>
+  </form>
 </dialog>
 
 <!-- Onay -->

@@ -388,7 +388,7 @@ svg {
 
 .hero {
   position: relative;
-  padding: clamp(38px, 6vw, 78px) 0 clamp(40px, 5.5vw, 72px);
+  padding: clamp(40px, 6.4vw, 86px) 0 clamp(44px, 6vw, 82px);
   background:
     radial-gradient(circle at 92% 6%, rgba(244, 190, 63, 0.34), transparent 34%),
     radial-gradient(circle at 2% 92%, rgba(234, 143, 174, 0.2), transparent 32%);
@@ -805,11 +805,11 @@ svg {
   align-items: flex-end;
   justify-content: space-between;
   gap: 28px;
-  margin-bottom: 26px;
+  margin-bottom: clamp(22px, 2.8vw, 34px);
 }
 
 .landing-sec-head h2 {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(31px, 4.1vw, 52px);
@@ -828,13 +828,13 @@ svg {
 /* ---------- Üç adım ---------- */
 
 .steps {
-  padding: clamp(36px, 5vw, 62px) 0 clamp(16px, 2.5vw, 28px);
+  padding: clamp(40px, 5.5vw, 72px) 0 clamp(18px, 2.6vw, 30px);
 }
 
 .steps-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(14px, 2vw, 22px);
+  gap: clamp(16px, 2vw, 24px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -963,7 +963,7 @@ svg {
 /* ---------- Paylaşımlı haftalar (koyu bant) ---------- */
 
 .together {
-  padding: clamp(28px, 4vw, 46px) 0 clamp(20px, 3vw, 32px);
+  padding: clamp(32px, 4.6vw, 56px) 0 clamp(22px, 3.2vw, 36px);
 }
 
 .together-grid {
@@ -1242,7 +1242,7 @@ svg {
 /* ---------- Sade değerler ---------- */
 
 .calm {
-  padding: clamp(30px, 5vw, 58px) 0 clamp(18px, 3vw, 30px);
+  padding: clamp(34px, 5vw, 64px) 0 clamp(22px, 3.2vw, 36px);
 }
 
 .calm-grid {
@@ -1287,7 +1287,7 @@ svg {
 /* ---------- Son çağrı ---------- */
 
 .final-cta {
-  padding: clamp(28px, 4vw, 46px) 0 clamp(44px, 6vw, 78px);
+  padding: clamp(32px, 4.6vw, 54px) 0 clamp(48px, 6.6vw, 88px);
 }
 
 .final-inner {
@@ -1325,7 +1325,7 @@ svg {
 /* ---------- Altbilgi ---------- */
 
 .site-foot {
-  padding: 28px 0 18px;
+  padding: 32px 0 20px;
   background: var(--ink);
   color: var(--paper-light);
 }
@@ -1403,13 +1403,13 @@ svg {
    ========================================================================== */
 
 .guide-hero {
-  padding: clamp(34px, 5vw, 62px) 0 clamp(24px, 3vw, 34px);
+  padding: clamp(38px, 5.4vw, 68px) 0 clamp(26px, 3.2vw, 38px);
   background: radial-gradient(circle at 90% 0%, rgba(62, 143, 219, 0.2), transparent 36%);
 }
 
 .guide-hero h1 {
   max-width: 820px;
-  margin: 10px 0 14px;
+  margin: 12px 0 16px;
   font-family: var(--font-display);
   font-weight: 400;
   font-size: clamp(38px, 5.6vw, 72px);
@@ -1561,28 +1561,34 @@ svg {
 }
 
 .guide-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  position: relative;
+  display: block;
+  padding-left: 33px;
   font-size: 15px;
-  line-height: 1.55;
+  line-height: 1.6;
   color: var(--ink-soft);
+}
+
+.guide-list li + li {
+  margin-top: 2px;
 }
 
 .guide-list li::before {
   content: '✓';
+  position: absolute;
+  left: 0;
+  top: 2px;
   display: grid;
   place-items: center;
   width: 22px;
   height: 22px;
-  flex-shrink: 0;
-  margin-top: 1px;
   border: 1.5px solid var(--ink);
   border-radius: 50%;
   background: var(--green);
   color: var(--paper-light);
   font-size: 11px;
   font-weight: 700;
+  line-height: 1;
 }
 
 .guide-list b {

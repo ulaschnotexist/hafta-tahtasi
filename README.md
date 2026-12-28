@@ -2,7 +2,7 @@
 
 **Yedi gün. On sekiz saat. Tek tahta.**
 
-Pazartesiden pazara, her gün **06:00–24:00** arasındaki 18 saati saatlik dilimlere bölen haftalık planlama tahtası. Bir saati tıkla ya da birkaç saati fareyle sürükleyip boya; aktiviteni yaz, rengini seç, tamamladıkça işaretle. Her şey otomatik kaydedilir; Google hesabınla giriş yaparsan tüm haftaların hesabına bağlı buluta eşitlenir. Bir haftayı bağlantıyla paylaşıp görüntüleme ya da düzenleme izniyle birlikte canlı olarak da planlayabilirsin.
+Pazartesiden pazara, her gün **06:00–24:00** arasındaki 18 saati saatlik dilimlere bölen haftalık planlama tahtası. Bir saati tıkla ya da birkaç saati fareyle sürükleyip boya; aktiviteni yaz, rengini seç, tamamladıkça işaretle. Her şey otomatik kaydedilir; Google hesabınla giriş yaparsan tüm haftaların hesabına bağlı buluta eşitlenir. Bir haftayı ya da tarih seçmeden, adını verdiğin genel bir hafta düzenini bağlantıyla paylaşıp görüntüleme ya da düzenleme izniyle birlikte canlı olarak da planlayabilirsin.
 
 > Krem kâğıt dokusu, baskı tipografisi, renkli gün blokları ve oyuncu çıkartmalarla eski usul bir planlama defteri hissi.
 
@@ -33,11 +33,13 @@ Site tek bir uygulama sayfası değil, birbirine tıklanarak geçilebilen dört 
 - **Hafta gezinme**: Önceki/sonraki hafta ve “Bu hafta” düğmesi. Geçmiş ve gelecek haftalar ayrı ayrı saklanır.
 - **Hafta / Gün görünümü**: Masaüstünde tam hafta; telefonda ve dar ekranlarda otomatik gün görünümü. İstediğin zaman üstteki düğmeyle geçiş yapabilirsin.
 - **Paylaşımlı haftalar**:
+  - **Kişisel haftadan tamamen ayrıdır:** Paylaşım oluşturulurken seçilen haftanın yalnızca bir kopyası alınır. Sonrasında “Hafta Tahtam”daki ekleme, silme, temizleme veya içe aktarma işlemleri sahip olunan paylaşımlı haftaları; paylaşımlı haftalardaki değişiklikler de kişisel planı etkilemez.
+  - **Tarihsiz “boş hafta”:** Belirli bir haftaya bağlı olmayan, boş başlayan genel bir hafta düzeni paylaşılabilir. Adı oluştururken verilir; sahibi sonradan kalem düğmesiyle değiştirebilir (tarihli haftaların başlığı da değiştirilebilir). Boş haftada tahta gün numaraları olmadan yalnızca günler ve saatlerle gösterilir.
   - Bir haftayı bağlantıyla paylaş; bağlantıya giren girişli kişiler haftayı otomatik olarak kendi Paylaşımlı Haftalar listesinde bulur.
   - Bağlantı için **Görüntüleme** ya da **Düzenleme** izni seçilir. Görüntüleyenler salt okunur bir tahta görür; düzenleyiciler saat ekleyebilir, güncelleyebilir, tamamlandı işaretleyebilir ve silebilir.
   - Tüm değişiklikler Firestore `onSnapshot` ile **canlı** yayılır; sayfa yenilemek gerekmez.
-  - Paylaşımın sahibi bağlantı iznini sonradan değiştirebilir, bağlantıyı yeni katılımlara kapatabilir, kişilerin rolünü tek tek değiştirebilir, birini çıkarabilir veya paylaşımı silebilir.
-  - Sahibin kendi haftası iki yönlü aynalanır: “Hafta Tahtam”da yaptığı değişiklikler ortak tahtaya, ortak tahtadaki değişiklikler (başkalarınınkiler dahil) kişisel haftasına canlı yansır. Paylaşım silindiğinde kişisel plan korunur.
+  - Paylaşımın sahibi bağlantı iznini sonradan değiştirebilir, bağlantıyı yeni katılımlara kapatabilir, kişilerin rolünü tek tek değiştirebilir, birini çıkarabilir, paylaşımı yeniden adlandırabilir veya silebilir.
+  - Paylaşımlı Haftalar sayfası sade tutulur: yeni paylaşım ayrı bir pencerede oluşturulur; kartlar yalnızca ad, rol, tarih ve kısa istatistik gösterir; seçili paylaşımın bağlantı, izin ve kişi ayarları tek bir detay kartında toplanır.
 - **Yedekleme**: Tüm kişisel haftaları JSON olarak dışa aktar; başka bir yerde içe aktar. İçe aktarma verileri doğrular ve temizler.
 - **Haftayı temizleme**: Onaylı, yalnızca görünen haftayı siler; bulut kaydından da kaldırır. O hafta paylaşımlıysa bağlantıyı açan kişilerin tahtası da boşalır.
 - **Klavye**: Yön tuşlarıyla hücreler arasında gez; `Enter` ile seç, `Boşluk` ile tamamlandı işaretle, `Esc` ile kapat. Bitiş menüsü ok tuşları, Home/End, Enter ve Esc ile kullanılabilir. Gün sekmeleri ok tuşlarıyla değişir.
@@ -48,7 +50,7 @@ Site tek bir uygulama sayfası değil, birbirine tıklanarak geçilebilen dört 
 
 Düşük donanımlı cihazlarda akıcı kalması için:
 
-- **Sayfalar ayrı paketlere bölündü**: Ana sayfa ve rehber yalnızca küçük bir landing paketi yükler (JS ~0,9 kB, CSS ~28 kB). Uygulama sayfalarında ana paket ~88 kB (gzip ~27 kB), Firebase SDK’sı (~602 kB) ayrı bir parçadır ve yalnızca ihtiyaç anında dinamik olarak yüklenir; paylaşım sayfasında hemen, Hafta Tahtam’da sayfa boşta kalınca.
+- **Sayfalar ayrı paketlere bölündü**: Ana sayfa ve rehber yalnızca küçük bir landing paketi yükler (JS ~0,9 kB, CSS ~28 kB). Uygulama sayfalarında ana paket ~92 kB (gzip ~28 kB), Firebase SDK’sı (~602 kB) ayrı bir parçadır ve yalnızca ihtiyaç anında dinamik olarak yüklenir; paylaşım sayfasında hemen, Hafta Tahtam’da sayfa boşta kalınca.
 - **Seçim sırasında tam tablo yeniden çizilmez**: Hücre seçmek, sürüklemek veya bitiş saatini değiştirmek yalnızca etkilenen hücrelerin sınıflarını günceller; 126 hücreli ızgara yalnızca veri değiştiğinde yeniden kurulur.
 - **Sürükleme önizlemesi `requestAnimationFrame` ile kare başına en fazla bir kez boyanır.**
 - **Sabit tam ekran gren kaplaması ve `mix-blend-mode` kaldırıldı**: Gren artık gövde arka planında tekrar eden hafif bir PNG dokusu; kaydırmada ekstra kompozit maliyeti yok.
@@ -107,9 +109,10 @@ public/favicon.svg         Site simgesi
 - Firestore: `eur3` (Avrupa), Native mod, ücretsiz katman.
 - **Kişisel haftalar:** `users/{uid}/weeks/{YYYY-MM-DD}` → `{ cells: map, updatedAt: timestamp }`. Yalnızca sahibi okur/yazar.
 - **Paylaşımlı haftalar:** `sharedWeeks/{shareId}` →
-  `{ ownerUid, weekKey, cells, updatedAt, createdAt, linkRole: 'viewer'|'editor', linkEnabled, memberUids: [uid], roles: { uid: 'owner'|'editor'|'viewer' }, members: { uid: { uid, role, name, email, photo, joinedAt } }, updatedBy }`.
+  `{ ownerUid, weekKey, title, cells, updatedAt, createdAt, linkRole: 'viewer'|'editor', linkEnabled, memberUids: [uid], roles: { uid: 'owner'|'editor'|'viewer' }, members: { uid: { uid, role, name, email, photo, joinedAt } }, updatedBy }`.
+  - `weekKey` tarihli haftalarda pazartesi anahtarıdır (`YYYY-MM-DD`); tarihsiz boş haftalarda boş dizedir (`""`). `title` paylaşımın görünen adıdır (1–60 karakter; boş haftalarda serbestçe değiştirilebilir; alanı olmayan eski belgelerde istemci “53. Hafta” / “Genel Hafta” varsayılanını gösterir).
   - `shareId`, 18 rastgele bayttan üretilen 24 karakterlik URL güvenli bir kimliktir; bağlantı `paylasim.html?share={shareId}` biçimindedir.
-  - Kurallar: üyeler listelerini yalnızca `memberUids` dizisinde kendileri olan belgeler için alabilir. Bağlantı açıksa girişli bir kullanıcı belgeyi kimliğiyle okuyabilir ve yalnızca kendisini bağlantının o anki izniyle ekleyebilir. Düzenleyiciler yalnızca `cells`, `updatedAt`, `updatedBy` alanlarını değiştirebilir; sahip ayarları, rolleri ve kişileri yönetebilir; silme yalnızca sahibe aittir. Bağlantı kapatıldığında üye olmayanlar okuyamaz ve katılamaz.
+  - Kurallar: üyeler listelerini yalnızca `memberUids` dizisinde kendileri olan belgeler için alabilir. Bağlantı açıksa girişli bir kullanıcı belgeyi kimliğiyle okuyabilir ve yalnızca kendisini bağlantının o anki izniyle ekleyebilir. Düzenleyiciler yalnızca `cells`, `updatedAt`, `updatedBy` alanlarını değiştirebilir; sahip başlığı, ayarları (`linkRole`, `linkEnabled`), rolleri ve kişileri yönetebilir; silme yalnızca sahibe aittir. Bağlantı kapatıldığında üye olmayanlar okuyamaz ve katılamaz. `weekKey`, `ownerUid` ve `createdAt` sahip tarafından değiştirilemez.
   - Kuralları yayınlamak için: `firebase deploy --only firestore:rules`.
 - Tarayıcı API anahtarı yalnızca yetkili alan adlarına (HTTP referrer kısıtlaması) açıktır. Firebase web yapılandırması istemciye açıktır; gizli bilgi değildir, erişim Firestore kuralları ve Google yetkili alan adlarıyla korunur.
 
@@ -132,7 +135,7 @@ Düzenleyicideki “Bitiş saati” düğmesi, 07:00–24:00 arası tüm bitişl
 
 - **Giriş yapmadan:** Tüm kişisel planlar yalnızca bu tarayıcının `localStorage` alanında (`hafta-tahtasi:v1`) tutulur; hiçbir veri sunucuya gönderilmez. Paylaşımlı haftalar için Google hesabıyla giriş gerekir.
 - **Google ile giriş yapınca:** Kişisel haftalar Firestore’da `users/{uid}/weeks/...` altında saklanır. Firebase Authentication adını, e-posta adresini ve (varsa) profil fotoğrafını sağlar; başka bir veri toplanmaz, analytics kapalıdır.
-- **Paylaşımlı haftalarda:** Paylaştığın haftanın saatleri, hafta anahtarı ve üyelerin adı/e-postası `sharedWeeks/{shareId}` belgesinde tutulur. Bağlantıya sahip ve giriş yapmış kişiler katılabilir; bağlantıyı yalnızca görmesini istediğin kişilerle paylaş. Bağlantı kapatıldığında yeni katılım engellenir; paylaşım silindiğinde diğer kişiler erişimini kaybeder. Kişisel haftaların aksini istemedikçe kimseyle paylaşılmaz.
+- **Paylaşımlı haftalarda:** Paylaştığın haftanın oluşturma anındaki kopyası, başlığı, hafta anahtarı ve üyelerin adı/e-postası `sharedWeeks/{shareId}` belgesinde tutulur. Bu belge kişisel haftalardan ayrıdır; bir taraftaki değişiklik diğerine otomatik yazılmaz. Bağlantıya sahip ve giriş yapmış kişiler katılabilir; bağlantıyı yalnızca görmesini istediğin kişilerle paylaş. Bağlantı kapatıldığında yeni katılım engellenir; paylaşım silindiğinde diğer kişiler erişimini kaybeder. Kişisel haftaların aksini istemedikçe kimseyle paylaşılmaz.
 - Tarayıcı verilerini temizlemek yerel kopyayı siler; bulut kopyası hesabında kalır ve tekrar girişte geri gelir. Yine de önemli planlar için ara ara **Dışa aktar** ile JSON yedeği almak iyi bir alışkanlıktır.
 - Çıkış yaptığında bu cihazdaki yerel kopya ve paylaşım listesi temizlenir; kişisel kayıtlar hesabına bağlı bulutta bekler.
 

@@ -18,6 +18,15 @@ service cloud.firestore {
       return key is string && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
     }
 
+    // Paylaşımlı haftalarda hafta anahtarı boş olabilir: tarihsiz, genel ("boş") hafta.
+    function isValidSharedWeekKey(key) {
+      return key is string && (key == '' || key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'));
+    }
+
+    function isValidShareTitle(title) {
+      return title is string && title.size() >= 1 && title.size() <= 60 && title.matches('^[^\\n\\r]+$');
+    }
+
     function isValidCells(cells) {
       return cells is map && cells.size() <= 126;
     }
@@ -46,11 +55,12 @@ service cloud.firestore {
 
       function validShareShape(data) {
         return data.keys().hasOnly([
-            'ownerUid', 'weekKey', 'cells', 'updatedAt', 'createdAt',
+            'ownerUid', 'weekKey', 'title', 'cells', 'updatedAt', 'createdAt',
             'linkRole', 'linkEnabled', 'memberUids', 'roles', 'members', 'updatedBy'
           ])
           && data.ownerUid is string
-          && isValidWeekKey(data.weekKey)
+          && isValidSharedWeekKey(data.weekKey)
+          && (!('title' in data) || isValidShareTitle(data.title))
           && isValidCells(data.cells)
           && data.updatedAt is timestamp
           && data.createdAt is timestamp
@@ -72,6 +82,8 @@ service cloud.firestore {
       function isInitialCreate(data) {
         return validShareShape(data)
           && data.ownerUid == request.auth.uid
+          && 'title' in data
+          && isValidShareTitle(data.title)
           && data.memberUids == [request.auth.uid]
           && request.auth.uid in data.roles
           && request.auth.uid in data.members

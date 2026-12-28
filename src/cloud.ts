@@ -304,7 +304,10 @@ export interface SharedMember {
 export interface CloudSharedWeek {
   id: string;
   ownerUid: string;
+  /** Tarihli hafta için pazartesi anahtarı (YYYY-MM-DD); tarihsiz genel hafta için boş dize. */
   weekKey: string;
+  /** Paylaşımın görünen adı; boş haftalarda serbestçe değiştirilebilir. */
+  title: string;
   cells: Record<string, CloudCell>;
   updatedAt: number;
   createdAt: number;
@@ -319,6 +322,7 @@ export interface CloudSharedWeek {
 export interface CreateSharedWeekInput {
   owner: CloudUser;
   weekKey: string;
+  title: string;
   cells: Record<string, CloudCell>;
   linkRole: ShareLinkRole;
 }
@@ -385,6 +389,7 @@ function normalizeSharedWeek(id: string, raw: unknown): CloudSharedWeek {
     id,
     ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : '',
     weekKey: typeof data.weekKey === 'string' ? data.weekKey : '',
+    title: typeof data.title === 'string' ? data.title.trim().slice(0, 60) : '',
     cells,
     updatedAt: toMillis(data.updatedAt),
     createdAt: toMillis(data.createdAt),
@@ -440,6 +445,7 @@ export async function createSharedWeek(input: CreateSharedWeekInput): Promise<Cl
   const payload = {
     ownerUid: owner.uid,
     weekKey: input.weekKey,
+    title: input.title.trim().slice(0, 60) || 'Paylaşımlı hafta',
     cells: input.cells,
     updatedAt: now,
     createdAt: now,
@@ -534,6 +540,11 @@ export async function updateSharedWeekCells(
     updatedAt: Timestamp.fromMillis(updatedAt),
     updatedBy: updatedBy.slice(0, 80),
   });
+}
+
+/** Sahip: paylaşımın görünen adını değiştirir (boş haftalarda serbest ad, tarihli haftalarda özel başlık). */
+export async function updateShareTitle(shareId: string, title: string): Promise<void> {
+  await updateDoc(sharedWeekRef(shareId), { title: title.trim().slice(0, 60) });
 }
 
 /** Sahip: bağlantının yeni katılımcılara vereceği izni ve bağlantının açık olup olmadığını değiştirir. */
