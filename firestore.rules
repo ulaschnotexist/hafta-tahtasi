@@ -1,25 +1,155 @@
 rules_version = '2';
 
-// Hafta Tahtası — kullanıcılar yalnızca kendi haftalarını okuyabilir ve yazabilir.
-// Her hafta: users/{uid}/weeks/{YYYY-MM-DD} belgesi; içinde en fazla 126 hücre ve zaman damgası bulunur.
+// Hafta Tahtası — kişisel haftalar ve paylaşımlı haftalar.
+// Kişisel hafta: users/{uid}/weeks/{YYYY-MM-DD} — yalnızca sahibi okur/yazar.
+// Paylaşımlı hafta: sharedWeeks/{shareId} — sahip, bağlantıyla katılan üyeler ve rolleri.
+//   Roller: owner (her şey), editor (yalnızca hücreler), viewer (salt okunur).
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidWeekKey(key) {
+      return key is string && key.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidCells(cells) {
+      return cells is map && cells.size() <= 126;
     }
 
     function isValidWeek(data) {
       return data.keys().hasOnly(['cells', 'updatedAt'])
-        && data.cells is map
-        && data.cells.size() <= 126
+        && isValidCells(data.cells)
         && data.updatedAt is timestamp;
     }
 
     match /users/{userId}/weeks/{weekKey} {
       allow read, delete: if isOwner(userId);
       allow create, update: if isOwner(userId)
-        && weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidWeekKey(weekKey)
         && isValidWeek(request.resource.data);
+    }
+
+    match /sharedWeeks/{shareId} {
+      function memberUids() {
+        return resource.data.memberUids;
+      }
+
+      function myRole() {
+        return resource.data.roles[request.auth.uid];
+      }
+
+      function validShareShape(data) {
+        return data.keys().hasOnly([
+            'ownerUid', 'weekKey', 'cells', 'updatedAt', 'createdAt',
+            'linkRole', 'linkEnabled', 'memberUids', 'roles', 'members', 'updatedBy'
+          ])
+          && data.ownerUid is string
+          && isValidWeekKey(data.weekKey)
+          && isValidCells(data.cells)
+          && data.updatedAt is timestamp
+          && data.createdAt is timestamp
+          && (data.linkRole == 'viewer' || data.linkRole == 'editor')
+          && data.linkEnabled is bool
+          && data.memberUids is list
+          && data.memberUids.size() >= 1
+          && data.memberUids.size() <= 100
+          && data.roles is map
+          && data.roles.size() <= 100
+          && data.roles.keys().hasOnly(data.memberUids)
+          && data.members is map
+          && data.members.size() <= 100
+          && data.members.keys().hasOnly(data.memberUids)
+          && data.updatedBy is string
+          && data.updatedBy.size() <= 80;
+      }
+
+      function isInitialCreate(data) {
+        return validShareShape(data)
+          && data.ownerUid == request.auth.uid
+          && data.memberUids == [request.auth.uid]
+          && request.auth.uid in data.roles
+          && request.auth.uid in data.members
+          && data.roles[request.auth.uid] == 'owner'
+          && data.members[request.auth.uid].uid == request.auth.uid
+          && data.members[request.auth.uid].role == 'owner'
+          && data.members[request.auth.uid].name is string
+          && data.members[request.auth.uid].email is string
+          && data.members[request.auth.uid].photo is string;
+      }
+
+      function isOwnerUpdate(data) {
+        return validShareShape(data)
+          && data.ownerUid == resource.data.ownerUid
+          && data.weekKey == resource.data.weekKey
+          && data.createdAt == resource.data.createdAt
+          && data.ownerUid in data.memberUids
+          && data.ownerUid in data.roles
+          && data.ownerUid in data.members
+          && data.roles[data.ownerUid] == 'owner'
+          && data.members[data.ownerUid].role == 'owner';
+      }
+
+      function isEditorCellsUpdate(data) {
+        return isSignedIn()
+          && request.auth.uid in memberUids()
+          && myRole() == 'editor'
+          && data.diff(resource.data).affectedKeys().hasOnly(['cells', 'updatedAt', 'updatedBy'])
+          && isValidCells(data.cells)
+          && data.updatedAt is timestamp
+          && data.updatedBy is string
+          && data.updatedBy.size() <= 80;
+      }
+
+      // Bağlantıyı açan girişli kullanıcı yalnızca kendisini, bağlantının izniyle ekleyebilir.
+      function isSelfJoin(data) {
+        return isSignedIn()
+          && resource.data.linkEnabled == true
+          && !(request.auth.uid in memberUids())
+          && data.memberUids is list
+          && data.memberUids.size() == memberUids().size() + 1
+          && data.memberUids.size() <= 100
+          && data.memberUids.hasAll(memberUids())
+          && data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids', 'roles'])
+          && data.roles is map
+          && request.auth.uid in data.roles
+          && data.roles.diff(resource.data.roles).affectedKeys().hasOnly([request.auth.uid])
+          && data.members is map
+          && request.auth.uid in data.members
+          && data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid])
+          && data.roles[request.auth.uid] == resource.data.linkRole
+          && data.members[request.auth.uid].uid == request.auth.uid
+          && data.members[request.auth.uid].role == resource.data.linkRole
+          && data.members[request.auth.uid].name is string
+          && data.members[request.auth.uid].name.size() <= 120
+          && data.members[request.auth.uid].email is string
+          && data.members[request.auth.uid].email.size() <= 200
+          && data.members[request.auth.uid].photo is string
+          && data.members[request.auth.uid].photo.size() <= 600;
+      }
+
+      // Okuma: üyeler her zaman; girişli diğer kullanıcılar yalnızca bağlantı açıksa (belge kimliğiyle).
+      allow get: if isSignedIn()
+        && ((request.auth.uid in memberUids()) || resource.data.linkEnabled == true);
+      // Listeleme: yalnızca üye olduğun paylaşımlar (array-contains sorgusu).
+      allow list: if isSignedIn() && request.auth.uid in memberUids();
+
+      allow create: if isSignedIn()
+        && shareId.matches('^[A-Za-z0-9_-]{16,64}$')
+        && isInitialCreate(request.resource.data);
+
+      allow update: if isSignedIn() && (
+        (request.auth.uid == resource.data.ownerUid && myRole() == 'owner' && isOwnerUpdate(request.resource.data))
+        || isEditorCellsUpdate(request.resource.data)
+        || isSelfJoin(request.resource.data)
+      );
+
+      allow delete: if isSignedIn() && request.auth.uid == resource.data.ownerUid;
     }
 
     // Diğer tüm yollar kapalıdır.

@@ -1,0 +1,405 @@
+<a class="skip-link" href="#tahta">İçeriğe geç</a>
+
+<!-- İkon kütüphanesi -->
+<svg class="sprite" aria-hidden="true" width="0" height="0" focusable="false">
+  <symbol id="i-check" viewBox="0 0 24 24">
+    <path d="M5 12.5l4.4 4.4L19 7.3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-arrow-right" viewBox="0 0 24 24">
+    <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-arrow-left" viewBox="0 0 24 24">
+    <path d="M19.5 12h-15M11 5.5L4.5 12 11 18.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-close" viewBox="0 0 24 24">
+    <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" />
+  </symbol>
+  <symbol id="i-download" viewBox="0 0 24 24">
+    <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24">
+    <path d="M12 15.5V4.5M7.5 9L12 4.5 16.5 9M5 19.5h14" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24">
+    <path d="M4 7h16M9.5 7V4.2h5V7M6.8 7l.9 12.3h8.6L17.2 7M10 10.7v5.2M14 10.7v5.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-help" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.1" />
+    <path d="M9.4 9.4a2.7 2.7 0 1 1 4.4 2.1c-.9.7-1.8 1.2-1.8 2.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+    <circle cx="12" cy="17.2" r="1.25" fill="currentColor" />
+  </symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24">
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" />
+    <path d="M3.5 9.5h17M9 9.5v10M15 9.5v10" fill="none" stroke="currentColor" stroke-width="1.8" />
+  </symbol>
+  <symbol id="i-users" viewBox="0 0 24 24">
+    <circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2" />
+    <path d="M2.8 19.2c.5-3.2 2.9-5 6.2-5s5.7 1.8 6.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+    <path d="M15.4 5.8a3.1 3.1 0 0 1 0 5.5M17.6 14.4c2 .6 3.3 2.2 3.6 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </symbol>
+  <symbol id="i-link" viewBox="0 0 24 24">
+    <path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24">
+    <rect x="8.5" y="8.5" width="11" height="11" rx="2.2" fill="none" stroke="currentColor" stroke-width="2" />
+    <path d="M15.5 8.5V6.7a2.2 2.2 0 0 0-2.2-2.2H6.7a2.2 2.2 0 0 0-2.2 2.2v6.6a2.2 2.2 0 0 0 2.2 2.2h1.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24">
+    <path d="M2.6 12S6.2 5.8 12 5.8 21.4 12 21.4 12 17.8 18.2 12 18.2 2.6 12 2.6 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2" />
+  </symbol>
+  <symbol id="i-pencil" viewBox="0 0 24 24">
+    <path d="M4 20l1-4.4L16.6 4a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L8.4 19 4 20zM14.8 5.8l3.4 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-google" viewBox="0 0 48 48">
+    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  </symbol>
+</svg>
+
+<!-- Üst şerit: yalnızca marka, hesap ve menü -->
+<header class="topbar app-topbar" id="top">
+  <div class="topbar-inner">
+    <a class="brand" href="./index.html" aria-label="Hafta Tahtası ana sayfa">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <span class="brand-name">hafta tahtası<span>.</span></span>
+    </a>
+    <div class="topbar-action">
+      <button class="account-btn is-guest" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountPop" aria-label="Google hesabı">
+        <span class="account-btn-icon" id="accountBtnIcon" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
+        <span class="account-btn-label" id="accountBtnLabel">Google ile giriş</span>
+      </button>
+      <div class="account-pop" id="accountPop" hidden>
+        <div class="account-guest" id="accountGuest">
+          <span class="account-pop-badge" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
+          <b class="account-pop-title">Planlarını buluta al</b>
+          <p class="account-pop-text">Google hesabınla giriş yap; haftaların hesabına bağlı bulutta saklansın. Paylaşımlı haftalara katılmak ve paylaşmak için de giriş gerekir.</p>
+          <button class="btn btn-ink account-main-btn" id="signInBtn" type="button">
+            <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg>
+            <span id="signInBtnText">Google ile devam et</span>
+          </button>
+          <p class="account-fine">Yalnızca adın ve e-posta adresin kullanılır. Planların sana özeldir.</p>
+        </div>
+        <div class="account-user" id="accountUser" hidden>
+          <div class="account-id">
+            <span class="account-avatar" id="accountAvatarWrap" aria-hidden="true"></span>
+            <span class="account-id-text"><b id="accountName">—</b><small id="accountEmail">—</small></span>
+          </div>
+          <p class="account-cloud" id="accountCloud"><i aria-hidden="true"></i><span id="accountCloudText">Bulut eşitleniyor…</span></p>
+          <div class="account-actions">
+            <button class="account-action" id="syncNowBtn" type="button">Şimdi eşitle</button>
+            <button class="account-action account-action-danger" id="signOutBtn" type="button">Çıkış yap</button>
+          </div>
+        </div>
+      </div>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPop">
+        <span>Menü</span>
+        <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <div class="menu-pop" id="menuPop" hidden>
+        <p class="menu-meta" id="menuMeta">Bu tarayıcıda 0 hafta kayıtlı</p>
+        <button class="menu-item" type="button" data-menu="guide">
+          <span class="menu-item-icon"><svg><use href="#i-help"></use></svg></span>
+          <span><b>Hızlı rehber</b><small>Üç adımda haftalık tahta</small></span>
+        </button>
+        <button class="menu-item" type="button" data-menu="export">
+          <span class="menu-item-icon"><svg><use href="#i-download"></use></svg></span>
+          <span><b>Verileri dışa aktar</b><small>Tüm haftaları JSON olarak indir</small></span>
+        </button>
+        <button class="menu-item" type="button" data-menu="import">
+          <span class="menu-item-icon"><svg><use href="#i-upload"></use></svg></span>
+          <span><b>Verileri içe aktar</b><small>Daha önce aldığın yedeği yükle</small></span>
+        </button>
+        <hr class="menu-rule" />
+        <button class="menu-item menu-item-danger" type="button" data-menu="clear">
+          <span class="menu-item-icon"><svg><use href="#i-trash"></use></svg></span>
+          <span><b>Bu haftayı temizle</b><small>Yalnızca görünen haftayı sil</small></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Sayfa sekmeleri: ayrı, ince gezinme şeridi -->
+<nav class="pagenav" aria-label="Site sayfaları">
+  <div class="pagenav-inner">
+    <a class="pagenav-link" href="./planla.html" data-nav="planner">
+      <svg aria-hidden="true"><use href="#i-grid"></use></svg><span>Hafta Tahtam</span>
+    </a>
+    <a class="pagenav-link" href="./paylasim.html" data-nav="shared">
+      <svg aria-hidden="true"><use href="#i-users"></use></svg><span>Paylaşımlı Haftalar</span>
+      <span class="pagenav-badge" id="navSharedCount" hidden>0</span>
+    </a>
+    <a class="pagenav-link" href="./rehber.html" data-nav="guide">
+      <svg aria-hidden="true"><use href="#i-help"></use></svg><span>Nasıl Çalışır?</span>
+    </a>
+  </div>
+</nav>
+
+<main>
+  <section class="board-section app-section" id="tahta" aria-labelledby="boardTitle">
+    <div class="page-head" id="plannerPageHead">
+      <div>
+        <p class="eyebrow">Hafta Tahtam</p>
+        <h1>Haftanı saat saat planla</h1>
+      </div>
+      <p class="page-head-note">Bir saati seç, ne yapacağını yaz. Her şey otomatik kaydedilir; <a href="./paylasim.html">paylaşımlı haftalarla</a> birlikte de planlayabilirsin.</p>
+    </div>
+
+    <!-- Paylaşımlı Haftalar (yalnızca paylaşım sayfasında görünür) -->
+    <div class="shared-hub" id="sharedHub" hidden>
+      <div class="shared-hub-head">
+        <div>
+          <p class="eyebrow">Birlikte planlayın</p>
+          <h1 id="sharedHubTitle">Paylaşımlı Haftalar</h1>
+        </div>
+        <p class="shared-hub-lead">Bir haftayı bağlantıyla paylaş; karşındaki kişi aynı tahtayı canlı görsün, izin verirsen birlikte doldursun.</p>
+      </div>
+      <div class="shared-strip" aria-label="Paylaşılan haftalar">
+        <div class="share-create-slot" id="shareCreateSlot"></div>
+        <div class="shared-list" id="sharedList"></div>
+      </div>
+      <div class="shared-detail" id="sharedDetail" hidden></div>
+    </div>
+
+    <div class="board-head" id="boardHead">
+      <div class="week-nav">
+        <p class="eyebrow" id="boardEyebrow">Haftalık tahta</p>
+        <div class="week-title-row">
+          <h2 id="boardTitle">53. Hafta</h2>
+          <span class="week-range" id="weekRange">28 Aralık – 3 Ocak 2027</span>
+        </div>
+        <div class="week-controls">
+          <button class="icon-btn" id="prevWeek" type="button" aria-label="Önceki hafta">
+            <svg><use href="#i-arrow-left"></use></svg>
+          </button>
+          <button class="pill-btn" id="todayBtn" type="button">Bu hafta</button>
+          <button class="icon-btn" id="nextWeek" type="button" aria-label="Sonraki hafta">
+            <svg><use href="#i-arrow-right"></use></svg>
+          </button>
+          <span class="week-status" id="weekStatus">Bu haftaya bakıyorsun</span>
+        </div>
+      </div>
+
+      <div class="kpi" id="kpi" aria-live="polite">
+        <div class="kpi-main">
+          <span class="kpi-value" id="kpiPct">%0</span>
+          <span class="kpi-label" id="kpiLabel">Henüz plan yok</span>
+        </div>
+        <div class="kpi-bars">
+          <div class="progress" role="progressbar" aria-label="Haftalık tamamlanma" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+            <span id="progressFill"></span>
+          </div>
+          <div class="kpi-nums">
+            <span><b id="kpiPlanned">0</b> saat planlandı</span>
+            <span><b id="kpiDone">0</b> saat tamamlandı</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-toolbar" id="boardToolbar">
+      <div class="view-switch" role="group" aria-label="Görünüm">
+        <span class="toolbar-label">Görünüm</span>
+        <div class="segmented">
+          <button type="button" data-view="week" id="viewWeekBtn" aria-pressed="true"><svg aria-hidden="true"><use href="#i-grid"></use></svg>Hafta</button>
+          <button type="button" data-view="day" id="viewDayBtn" aria-pressed="false">Gün</button>
+        </div>
+      </div>
+      <div class="toolbar-actions">
+        <button class="tool-btn" id="exportBtn" type="button" title="Tüm haftaları JSON olarak indir" aria-label="Verileri dışa aktar">
+          <svg aria-hidden="true"><use href="#i-download"></use></svg><span>Dışa aktar</span>
+        </button>
+        <button class="tool-btn" id="importBtn" type="button" title="JSON yedeği yükle" aria-label="Verileri içe aktar">
+          <svg aria-hidden="true"><use href="#i-upload"></use></svg><span>İçe aktar</span>
+        </button>
+        <button class="tool-btn tool-btn-danger" id="clearBtn" type="button" title="Bu haftadaki tüm aktiviteleri sil" aria-label="Bu haftayı temizle">
+          <svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Temizle</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="board-frame" id="boardFrame">
+      <div class="board-topline">
+        <p class="board-hint" id="boardHint">
+          <span class="hint-item"><b>Tıkla</b> seç</span>
+          <span class="hint-item"><b>Sürükle</b> aralık boya</span>
+          <span class="hint-item"><b>Çift tıkla</b> tamamla</span>
+          <span class="hint-item readonly-hint" id="readonlyHint" hidden><b>Salt görüntüleme</b> · yalnızca sahibi ve düzenleyiciler değiştirebilir</span>
+          <button class="hint-help" id="hintHelp" type="button">Tüm ipuçları</button>
+        </p>
+        <p class="save-state" id="saveState" aria-live="polite"><i aria-hidden="true"></i><span id="saveText">Otomatik kayıt açık</span></p>
+      </div>
+
+      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Gün seç" hidden></div>
+
+      <div class="grid-scroll" id="gridScroll">
+        <div class="grid" id="grid" role="grid" aria-label="Haftalık saat tahtası"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Gün gün ilerleme -->
+  <section class="summary-section app-summary" id="summarySection" aria-labelledby="summaryTitle">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Haftanın dökümü</p>
+        <h2 id="summaryTitle">Gün gün ilerleme</h2>
+      </div>
+      <p class="section-note">Bir güne tıkla, o günü yakından aç.</p>
+    </div>
+    <div class="day-cards" id="dayCards"></div>
+  </section>
+</main>
+
+<footer class="site-footer app-footer">
+  <div class="footer-main">
+    <div class="footer-brand">
+      <span class="brand-mark brand-mark-light" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      <div>
+        <p class="footer-logo">hafta tahtası<span>.</span></p>
+        <p class="footer-tag">Yedi gün, on sekiz saat, tek tahta.</p>
+      </div>
+    </div>
+    <p class="footer-note app-footer-note">
+      Giriş yapmadan yalnızca bu cihazda kullanabilirsin. Google hesabınla giriş yaparsan haftaların bulutta saklanır; paylaştığın haftaları yalnızca bağlantıyı açan girişli kişiler görebilir.
+    </p>
+    <div class="footer-links">
+      <a href="./index.html">Ana sayfa</a>
+      <a href="./planla.html">Hafta Tahtam</a>
+      <a href="./paylasim.html">Paylaşımlı Haftalar</a>
+      <a href="./rehber.html">Nasıl Çalışır?</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© <span id="year">2026</span> Hafta Tahtası</span>
+    <span class="footer-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <span>Sürüm 2.0 · Paylaşımlı haftalar</span>
+  </div>
+</footer>
+
+<!-- Düzenleyici -->
+<div class="editor-layer" id="editorLayer" hidden>
+  <section class="editor" id="editor" role="dialog" aria-modal="false" aria-labelledby="editorTitle">
+    <div class="editor-top">
+      <div class="editor-where">
+        <span class="editor-day-swatch" id="editorSwatch" aria-hidden="true"></span>
+        <div>
+          <p class="editor-eyebrow" id="editorEyebrow">Yeni aktivite</p>
+          <h2 id="editorTitle">Pazartesi · 09:00–10:00</h2>
+        </div>
+      </div>
+      <div class="editor-range" role="group" aria-labelledby="endLabel">
+        <span id="endLabel">Bitiş saati</span>
+        <button class="end-trigger" id="endTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="endMenu">
+          <span id="endTriggerText">10:00</span>
+          <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.2 1.5L6 6.3l4.8-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </div>
+      <button class="icon-btn icon-btn-sm editor-close" id="editorClose" type="button" aria-label="Düzenleyiciyi kapat">
+        <svg><use href="#i-close"></use></svg>
+      </button>
+    </div>
+
+    <form class="editor-form" id="editorForm" novalidate autocomplete="off">
+      <div class="editor-input-wrap">
+        <label class="sr-only" for="activityInput">Aktivite adı</label>
+        <input id="activityInput" name="activity" type="text" maxlength="60" placeholder="Ne yapacaksın?" autocomplete="off" spellcheck="false" />
+        <span class="editor-char" id="activityCount" aria-hidden="true">0/60</span>
+      </div>
+      <div class="editor-cats" id="editorCats" role="group" aria-label="Kategori seç"></div>
+      <button class="btn btn-ink editor-submit" id="editorSubmit" type="submit" disabled>Yerleştir</button>
+    </form>
+
+    <div class="editor-bottom">
+      <div class="suggestions" id="suggestions" aria-label="Hızlı öneriler"></div>
+      <div class="editor-extra" id="editorExtra" hidden>
+        <button class="chip-btn" id="toggleDoneBtn" type="button">
+          <svg aria-hidden="true"><use href="#i-check"></use></svg><span id="toggleDoneLabel">Tamamlandı işaretle</span>
+        </button>
+        <button class="chip-btn chip-btn-danger" id="deleteBtn" type="button">
+          <svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Aralığı sil</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Hızlı rehber -->
+<dialog class="modal" id="guideDialog" aria-labelledby="guideDialogTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Kısa rehber</p>
+        <h2 id="guideDialogTitle">Üç hamlede haftalık tahta</h2>
+      </div>
+      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="guideDialog" aria-label="Rehberi kapat">
+        <svg><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <ol class="modal-steps">
+      <li><span class="step-badge step-pink">1</span><div><b>Seç.</b> Boş bir saate tıkla. Birden fazla saat için fareyle sürükle; dokunmatikte tek saate dokun, sonra “Bitiş saati”ni uzat.</div></li>
+      <li><span class="step-badge step-yellow">2</span><div><b>Yaz.</b> Aktivitenin adını yaz, rengini seç ve Enter'a bas. Aynı renk ve isimdeki ardışık saatler tek bir blok olur.</div></li>
+      <li><span class="step-badge step-blue">3</span><div><b>Tamamla.</b> Bloktaki herhangi bir saate çift tıkla ya da düzenleyicide “Tamamlandı”yı seç. İlerleme anında kaydedilir.</div></li>
+    </ol>
+    <div class="modal-shortcuts">
+      <p><b>Klavye:</b> Yön tuşlarıyla hücreler arasında gez, <kbd>Enter</kbd> ile seç, <kbd>Boşluk</kbd> ile tamamlandı işaretle, <kbd>Esc</kbd> ile kapat.</p>
+      <p><b>Kayıt:</b> Her değişiklik önce bu cihaza otomatik yazılır. Google hesabınla giriş yaparsan haftaların buluta da eşitlenir. Paylaşımlı haftalarda değişiklikler bağlantıyı açan kişilere canlı yansır.</p>
+    </div>
+    <div class="modal-actions modal-actions-split">
+      <a class="btn btn-ghost" href="./rehber.html">Ayrıntılı rehber</a>
+      <button class="btn btn-ink modal-ok" type="button" data-close-dialog="guideDialog">Anladım, tahtaya dön</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Paylaşım daveti: giriş gerekiyor -->
+<dialog class="modal modal-small" id="inviteDialog" aria-labelledby="inviteTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow">Paylaşımlı hafta daveti</p>
+        <h2 id="inviteTitle">Birlikte planlamak için giriş yap</h2>
+      </div>
+      <button class="icon-btn icon-btn-sm" id="inviteCloseBtn" type="button" aria-label="Daveti kapat">
+        <svg><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <p class="confirm-text" id="inviteText">Bu paylaşımlı haftayı görmek ve katılmak için Google hesabınla giriş yapmalısın. Giriş yaptıktan sonra davet otomatik olarak açılacak.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="inviteCancelBtn" type="button">Vazgeç</button>
+      <button class="btn btn-ink invite-signin-btn" id="inviteSignInBtn" type="button">
+        <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg>
+        <span>Google ile giriş yap</span>
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Onay -->
+<dialog class="modal modal-small" id="confirmDialog" aria-labelledby="confirmTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <div>
+        <p class="eyebrow" id="confirmEyebrow">Emin misin?</p>
+        <h2 id="confirmTitle">Bu haftayı temizle</h2>
+      </div>
+      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="confirmDialog" aria-label="Vazgeç">
+        <svg><use href="#i-close"></use></svg>
+      </button>
+    </div>
+    <p class="confirm-text" id="confirmText">Bu haftadaki tüm aktiviteler ve ilerleme silinecek. Bu işlem geri alınamaz.</p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" type="button" data-close-dialog="confirmDialog">Vazgeç</button>
+      <button class="btn btn-danger" id="confirmClearBtn" type="button">Haftayı temizle</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Bitiş saati menüsü: düzenleyicinin kırpmaması için doğrudan sayfaya bağlanır -->
+<ul class="end-menu" id="endMenu" role="listbox" aria-labelledby="endLabel" tabindex="-1" hidden></ul>
+
+<input type="file" id="importFile" accept="application/json,.json" hidden />
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

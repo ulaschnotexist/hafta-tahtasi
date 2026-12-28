@@ -23,6 +23,14 @@ import {
   getDocs,
   setDoc,
   deleteDoc,
+  updateDoc,
+  onSnapshot,
+  query,
+  where,
+  runTransaction,
+  arrayUnion,
+  arrayRemove,
+  deleteField,
   Timestamp,
   type Firestore,
 } from 'firebase/firestore';
@@ -275,4 +283,289 @@ export async function pushCloudWeek(uid: string, weekKey: string, payload: Cloud
 export async function removeCloudWeek(uid: string, weekKey: string): Promise<void> {
   const services = ensureServices();
   await deleteDoc(doc(services.db, 'users', uid, 'weeks', weekKey));
+}
+
+/* ------------------------------------------------------------------ */
+/* Paylaşımlı haftalar                                                 */
+/* ------------------------------------------------------------------ */
+
+export type ShareRole = 'owner' | 'editor' | 'viewer';
+export type ShareLinkRole = 'viewer' | 'editor';
+
+export interface SharedMember {
+  uid: string;
+  role: ShareRole;
+  name: string;
+  email: string;
+  photo: string;
+  joinedAt: number;
+}
+
+export interface CloudSharedWeek {
+  id: string;
+  ownerUid: string;
+  weekKey: string;
+  cells: Record<string, CloudCell>;
+  updatedAt: number;
+  createdAt: number;
+  linkRole: ShareLinkRole;
+  linkEnabled: boolean;
+  memberUids: string[];
+  roles: Record<string, ShareRole>;
+  members: Record<string, SharedMember>;
+  updatedBy: string;
+}
+
+export interface CreateSharedWeekInput {
+  owner: CloudUser;
+  weekKey: string;
+  cells: Record<string, CloudCell>;
+  linkRole: ShareLinkRole;
+}
+
+export interface JoinSharedWeekResult {
+  week: CloudSharedWeek;
+  joined: boolean;
+}
+
+function toMillis(value: unknown): number {
+  if (value instanceof Timestamp) return value.toMillis();
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') return Date.parse(value) || 0;
+  return 0;
+}
+
+function normalizeRole(value: unknown): ShareRole | null {
+  return value === 'owner' || value === 'editor' || value === 'viewer' ? value : null;
+}
+
+function normalizeLinkRole(value: unknown): ShareLinkRole {
+  return value === 'editor' ? 'editor' : 'viewer';
+}
+
+function normalizeSharedWeek(id: string, raw: unknown): CloudSharedWeek {
+  const data = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
+  const memberUids = Array.isArray(data.memberUids)
+    ? data.memberUids.filter((uid): uid is string => typeof uid === 'string')
+    : [];
+
+  const roles: Record<string, ShareRole> = {};
+  const rolesRaw = (typeof data.roles === 'object' && data.roles !== null ? data.roles : {}) as Record<string, unknown>;
+  for (const [uid, role] of Object.entries(rolesRaw)) {
+    const normalized = normalizeRole(role);
+    if (normalized) roles[uid] = normalized;
+  }
+
+  const rawMembers = (typeof data.members === 'object' && data.members !== null ? data.members : {}) as Record<string, unknown>;
+  const members: Record<string, SharedMember> = {};
+  for (const [uid, rawMember] of Object.entries(rawMembers)) {
+    if (typeof rawMember !== 'object' || rawMember === null) continue;
+    const m = rawMember as Record<string, unknown>;
+    const role = normalizeRole(m.role) ?? roles[uid] ?? 'viewer';
+    members[uid] = {
+      uid: typeof m.uid === 'string' ? m.uid : uid,
+      role,
+      name: typeof m.name === 'string' && m.name.trim() ? m.name.trim().slice(0, 120) : 'Google kullanıcısı',
+      email: typeof m.email === 'string' ? m.email.slice(0, 200) : '',
+      photo: typeof m.photo === 'string' ? m.photo.slice(0, 600) : '',
+      joinedAt: toMillis(m.joinedAt),
+    };
+  }
+  // Kurallar tutarlılığı garanti eder; yine de her üyenin rolü ve profili olsun.
+  for (const uid of memberUids) {
+    if (!roles[uid]) roles[uid] = members[uid]?.role ?? 'viewer';
+    if (!members[uid]) {
+      members[uid] = { uid, role: roles[uid], name: 'Google kullanıcısı', email: '', photo: '', joinedAt: 0 };
+    }
+  }
+
+  const cells = (typeof data.cells === 'object' && data.cells !== null ? data.cells : {}) as Record<string, CloudCell>;
+
+  return {
+    id,
+    ownerUid: typeof data.ownerUid === 'string' ? data.ownerUid : '',
+    weekKey: typeof data.weekKey === 'string' ? data.weekKey : '',
+    cells,
+    updatedAt: toMillis(data.updatedAt),
+    createdAt: toMillis(data.createdAt),
+    linkRole: normalizeLinkRole(data.linkRole),
+    linkEnabled: data.linkEnabled === true,
+    memberUids,
+    roles,
+    members,
+    updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy.slice(0, 80) : '',
+  };
+}
+
+/** Tahmin edilemeyen, URL güvenli paylaşım kimliği üretir (18 rastgele bayt → 24 karakter base64url). */
+function makeShareId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(18));
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function sharedWeekRef(shareId: string) {
+  const services = ensureServices();
+  return doc(services.db, 'sharedWeeks', shareId);
+}
+
+/** Kullanıcının sahip olduğu veya üyesi olduğu paylaşımlı haftaları canlı dinler. */
+export function subscribeMySharedWeeks(
+  uid: string,
+  onData: (weeks: Record<string, CloudSharedWeek>) => void,
+  onError: (error: unknown) => void,
+): () => void {
+  const services = ensureServices();
+  const q = query(collection(services.db, 'sharedWeeks'), where('memberUids', 'array-contains', uid));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const weeks: Record<string, CloudSharedWeek> = {};
+      snapshot.forEach((docSnap) => {
+        weeks[docSnap.id] = normalizeSharedWeek(docSnap.id, docSnap.data());
+      });
+      onData(weeks);
+    },
+    (error) => onError(error),
+  );
+}
+
+/** Yeni bir paylaşımlı hafta oluşturur; sahibi otomatik olarak tek üyedir. */
+export async function createSharedWeek(input: CreateSharedWeekInput): Promise<CloudSharedWeek> {
+  const services = ensureServices();
+  const id = makeShareId();
+  const now = Timestamp.now();
+  const owner = input.owner;
+  const payload = {
+    ownerUid: owner.uid,
+    weekKey: input.weekKey,
+    cells: input.cells,
+    updatedAt: now,
+    createdAt: now,
+    linkRole: input.linkRole,
+    linkEnabled: true,
+    memberUids: [owner.uid],
+    roles: { [owner.uid]: 'owner' },
+    members: {
+      [owner.uid]: {
+        uid: owner.uid,
+        role: 'owner',
+        name: owner.name,
+        email: owner.email,
+        photo: owner.photo,
+        joinedAt: now,
+      },
+    },
+    updatedBy: owner.name.slice(0, 80),
+  };
+  await setDoc(doc(services.db, 'sharedWeeks', id), payload);
+  return normalizeSharedWeek(id, payload);
+}
+
+/**
+ * Bağlantıyı açan girişli kullanıcıyı paylaşıma ekler. Kullanıcı zaten üyeyse dokunmaz.
+ * Yeni üyenin rolü, paylaşımın o andaki bağlantı izninden (viewer/editor) gelir.
+ */
+export async function joinSharedWeek(
+  shareId: string,
+  profile: { name: string; email: string; photo: string },
+): Promise<JoinSharedWeekResult> {
+  const services = ensureServices();
+  const uid = services.auth.currentUser?.uid;
+  if (!uid) {
+    throw Object.assign(new Error('Paylaşımlı haftaya katılmak için giriş yapmalısın.'), { code: 'auth/required' });
+  }
+  const ref = doc(services.db, 'sharedWeeks', shareId);
+
+  return runTransaction(services.db, async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (!snap.exists()) {
+      throw Object.assign(new Error('Paylaşım bulunamadı.'), { code: 'share/not-found' });
+    }
+    const raw = snap.data() as Record<string, unknown>;
+    const memberUids = Array.isArray(raw.memberUids)
+      ? raw.memberUids.filter((value): value is string => typeof value === 'string')
+      : [];
+    if (memberUids.includes(uid)) {
+      return { week: normalizeSharedWeek(shareId, raw), joined: false };
+    }
+    if (raw.linkEnabled !== true) {
+      throw Object.assign(new Error('Bu bağlantı yeni katılımlara kapatılmış.'), { code: 'share/link-disabled' });
+    }
+    const role: ShareLinkRole = raw.linkRole === 'editor' ? 'editor' : 'viewer';
+    const now = Timestamp.now();
+    const member = {
+      uid,
+      role,
+      name: profile.name.slice(0, 120),
+      email: profile.email.slice(0, 200),
+      photo: profile.photo.slice(0, 600),
+      joinedAt: now,
+    };
+    const roles = (typeof raw.roles === 'object' && raw.roles !== null ? raw.roles : {}) as Record<string, unknown>;
+    const members = (typeof raw.members === 'object' && raw.members !== null ? raw.members : {}) as Record<string, unknown>;
+
+    transaction.update(ref, {
+      memberUids: arrayUnion(uid),
+      [`roles.${uid}`]: role,
+      [`members.${uid}`]: member,
+    });
+
+    const updated = {
+      ...raw,
+      memberUids: [...memberUids, uid],
+      roles: { ...roles, [uid]: role },
+      members: { ...members, [uid]: member },
+    };
+    return { week: normalizeSharedWeek(shareId, updated), joined: true };
+  });
+}
+
+/** Paylaşımlı haftanın hücrelerini yazar (sahip ve düzenleyiciler). */
+export async function updateSharedWeekCells(
+  shareId: string,
+  cells: Record<string, CloudCell>,
+  updatedAt: number,
+  updatedBy: string,
+): Promise<void> {
+  await updateDoc(sharedWeekRef(shareId), {
+    cells,
+    updatedAt: Timestamp.fromMillis(updatedAt),
+    updatedBy: updatedBy.slice(0, 80),
+  });
+}
+
+/** Sahip: bağlantının yeni katılımcılara vereceği izni ve bağlantının açık olup olmadığını değiştirir. */
+export async function updateShareLinkSettings(
+  shareId: string,
+  settings: { linkRole?: ShareLinkRole; linkEnabled?: boolean },
+): Promise<void> {
+  const patch: Record<string, unknown> = {};
+  if (settings.linkRole) patch.linkRole = settings.linkRole;
+  if (typeof settings.linkEnabled === 'boolean') patch.linkEnabled = settings.linkEnabled;
+  if (Object.keys(patch).length === 0) return;
+  await updateDoc(sharedWeekRef(shareId), patch);
+}
+
+/** Sahip: mevcut bir üyenin rolünü görüntüleme/düzenleme olarak değiştirir. */
+export async function updateShareMemberRole(shareId: string, memberUid: string, role: ShareLinkRole): Promise<void> {
+  await updateDoc(sharedWeekRef(shareId), {
+    [`roles.${memberUid}`]: role,
+    [`members.${memberUid}.role`]: role,
+  });
+}
+
+/** Sahip: bir üyeyi paylaşımdan çıkarır. */
+export async function removeShareMember(shareId: string, memberUid: string): Promise<void> {
+  await updateDoc(sharedWeekRef(shareId), {
+    memberUids: arrayRemove(memberUid),
+    [`roles.${memberUid}`]: deleteField(),
+    [`members.${memberUid}`]: deleteField(),
+  });
+}
+
+/** Sahip: paylaşımı tamamen siler (kişisel hafta kopyası silinmez). */
+export async function deleteSharedWeek(shareId: string): Promise<void> {
+  await deleteDoc(sharedWeekRef(shareId));
 }
