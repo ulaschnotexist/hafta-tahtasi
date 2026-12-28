@@ -146,7 +146,7 @@ function renderAccount(): void {
       void cloudMod.preloadGoogleIdentity();
       cloudMod.signInWithGoogle().catch((error: unknown) => {
         const code = typeof error === 'object' && error !== null && 'code' in error ? String((error as { code?: unknown }).code ?? '') : '';
-        const text = code === 'auth/popup-blocked' ? t('auth.err.popupBlocked') : code === 'auth/popup-closed-by-user' ? t('auth.err.popupClosed') : t('auth.err.generic');
+        const text = code === 'auth/popup-blocked' ? t('auth.err.popupBlocked') : code === 'auth/popup-closed-by-user' ? t('auth.err.popupClosed') : code === 'auth/no-google-account' ? t('auth.err.noAccount') : t('auth.err.generic');
         setStatus(text, true);
       });
     });

@@ -1,4 +1,5 @@
 import { initMobileEdge } from './mobile-edge';
+import { getAndroidBridge } from './android-bridge';
 import '@fontsource/anton/latin-ext-400.css';
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/space-grotesk/wght.css';
@@ -863,6 +864,8 @@ function friendlyCloudError(error: unknown): string {
       return t('auth.err.permission');
     case 'auth/gis-error':
       return t('auth.err.gis');
+    case 'auth/no-google-account':
+      return t('auth.err.noAccount');
     default: {
       const message = error instanceof Error ? error.message : '';
       if (message.includes('yapılandırması eksik')) return t('auth.err.config');
@@ -3627,14 +3630,32 @@ function exportData(): void {
     weeks: store.weeks,
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `weekkit-${ymd(new Date())}.json`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const filename = `weekkit-${ymd(new Date())}.json`;
+  const androidBridge = getAndroidBridge();
+  if (androidBridge) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result ?? '');
+      const comma = dataUrl.indexOf(',');
+      if (comma >= 0) {
+        try {
+          androidBridge.saveFile(dataUrl.slice(comma + 1), 'application/json', filename);
+        } catch {
+          /* yoksay */
+        }
+      }
+    };
+    reader.readAsDataURL(blob);
+  } else {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
   const weekCount = Object.keys(store.weeks).length;
   toast(weekCount === 0 ? t('toast.exportedEmpty') : t(weekCount === 1 ? 'toast.exportedOne' : 'toast.exported', { count: weekCount }));
 }
@@ -4970,6 +4991,14 @@ async function copyTextToClipboard(text: string, inputId: string): Promise<boole
       if (document.execCommand('copy')) return true;
     } catch {
       /* elle kopyalama kalır */
+    }
+  }
+  const androidBridge = getAndroidBridge();
+  if (androidBridge) {
+    try {
+      if (androidBridge.copyToClipboard(text)) return true;
+    } catch {
+      /* yoksay */
     }
   }
   return false;

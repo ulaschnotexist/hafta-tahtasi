@@ -12,3 +12,5 @@ firebase-debug.log*
 .env
 .env.*
 !.env.example
+
+weekkit-android.apk

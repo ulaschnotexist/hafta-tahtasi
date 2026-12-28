@@ -7,6 +7,7 @@
  * ve üçüncü taraf çerezlerine ihtiyaç duyulmaz; oturum yalnızca kendi alan adımızda saklanır.
  */
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAndroidBridge, type WeekKitAndroidBridge } from './android-bridge';
 import {
   getAuth,
   onAuthStateChanged,
@@ -202,7 +203,49 @@ function loadGis(): Promise<void> {
 
 /** GIS betiğini önceden yükler; popup'ın tıklama anında beklemeden açılabilmesi için. */
 export function preloadGoogleIdentity(): Promise<void> {
+  if (getAndroidBridge()) return Promise.resolve();
   return loadGis().catch(() => undefined);
+}
+
+/** Android uygulamasında yerel Google hesap seçiciyle ID belirteci alır. */
+function signInWithAndroidGoogle(bridge: WeekKitAndroidBridge, services: { auth: Auth; db: Firestore }): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const timer = window.setTimeout(() => {
+      finish();
+      reject(Object.assign(new Error('Google girişi zaman aşımına uğradı.'), { code: 'auth/network-request-failed' }));
+    }, 120_000);
+    const handler = (idToken: string | null, error: string | null): void => {
+      if (settled) return;
+      finish();
+      if (error || !idToken) {
+        const code = error === 'auth/no-google-account'
+          ? 'auth/no-google-account'
+          : error === 'auth/popup-closed-by-user'
+            ? 'auth/popup-closed-by-user'
+            : 'auth/gis-error';
+        reject(Object.assign(new Error(error || 'Google girişi tamamlanamadı.'), { code }));
+        return;
+      }
+      const credential = GoogleAuthProvider.credential(idToken);
+      signInWithCredential(services.auth, credential).then(
+        () => resolve(),
+        (err: unknown) => reject(err),
+      );
+    };
+    const finish = (): void => {
+      settled = true;
+      window.clearTimeout(timer);
+      if (window.__weekkitAndroidAuth === handler) window.__weekkitAndroidAuth = undefined;
+    };
+    window.__weekkitAndroidAuth = handler;
+    try {
+      bridge.signInWithGoogle();
+    } catch (err) {
+      finish();
+      reject(Object.assign(new Error('Google girişi başlatılamadı.'), { code: 'auth/gis-error' }));
+    }
+  });
 }
 
 /**
@@ -211,6 +254,11 @@ export function preloadGoogleIdentity(): Promise<void> {
  */
 export async function signInWithGoogle(): Promise<void> {
   const services = ensureServices();
+  const androidBridge = getAndroidBridge();
+  if (androidBridge) {
+    await signInWithAndroidGoogle(androidBridge, services);
+    return;
+  }
   if (!GOOGLE_CLIENT_ID) throw new Error('Google istemci kimliği yapılandırması eksik.');
   await loadGis();
 

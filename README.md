@@ -77,6 +77,28 @@ npm run typecheck
 
 Firebase web yapılandırması kaynak kodda tutulmaz. `.env.example` dosyasını `.env.local` olarak kopyalayıp `VITE_FIREBASE_*` ve `VITE_GOOGLE_CLIENT_ID` değerlerini doldur. GitHub Actions aynı adlarla **Settings → Secrets and variables → Actions → Variables** altında tanımlıdır ve derleme adımına geçirilir. API anahtarı HTTP referrer kısıtlıdır.
 
+
+## Android uygulaması (APK)
+
+Site, Android WebView içinde tamamen çevrimdışı çalışan yerel varlıklarla paketlenir. WebView `https://ulaschnotexist.github.io/hafta-tahtasi/` adresini yükler; ancak bu adresin altındaki tüm dosyalar `shouldInterceptRequest` ile APK içindeki `assets/www/` klasöründen servis edilir. Böylece:
+
+- Yerel planlayıcı, notlar, diller, tema ve tüm sayfalar internetsiz çalışır; Firebase çağrıları çevrimiçiyken normal şekilde eşitlenir.
+- Origin üretim adresiyle aynı kaldığı için paylaşım bağlantıları (`paylasim.html?share=...`) doğrudan üretim adresiyle oluşturulur; uygulama bu bağlantıları intent ile açabilir.
+- **Google ile giriş** Android Credential Manager (`GetGoogleIdOption`, `serverClientId` = web istemci kimliği) üzerinden yerel hesap seçiciyle ID belirteci alır ve Firebase `signInWithCredential` akışına köprülenir. Firebase projesinde Android uygulaması `com.weekkit.app` ve debug imza anahtarının SHA-1 parmak izi tanımlıdır.
+- **Dışa aktarma** dosyası `AndroidBridge.saveFile` ile cihazın İndirilenler klasörüne (MediaStore) kaydedilir; **içe aktarma** ve profil fotoğrafı Android dosya seçiciyi (`onShowFileChooser`) açar; panoya kopyalama yerel köprüyle yedeklenir.
+- Sistem geri tuşu WebView geçmişinde geri gider; durum/gezinme çubukları sayfa renkleriyle uyumludur; ekran klavyesi açıldığında düzenleyici kartı klavyenin üstünde kalır.
+
+Klasör: `android/` (saf Java + Gradle; WebView dışında ağır bağımlılık yoktur, yalnızca Credential Manager kimlik doğrulaması).
+Gereksinimler: Android SDK (platform 34, build-tools), JDK 17+ ve Gradle 8.9 (wrapper dahil).
+
+```bash
+npm run android:build   # web'i derler, varlıkları kopyalar, weekkit-android.apk üretir
+adb install -r weekkit-android.apk
+adb shell am start -n com.weekkit.app/.MainActivity
+```
+
+`android/local.properties` (git dışı) SDK yolunu ve `googleWebClientId` değerini `.env.local` dosyasından alır. Farklı bir imza anahtarı kullanılırsa SHA-1 parmak izi Firebase projesine (`weekKit Android`, `com.weekkit.app`) eklenmelidir.
+
 ## Firebase ve veri modeli
 
 - Proje: `hafta-tahtasi-a92aa` (eur3, Native mod). Yetkili alan adları: `localhost`, `ulaschnotexist.github.io`, `hafta-tahtasi-a92aa.firebaseapp.com`, `hafta-tahtasi-a92aa.web.app`. Yalnızca Google sağlayıcısı açıktır.
