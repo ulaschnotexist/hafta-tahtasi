@@ -76,8 +76,22 @@ public/favicon.svg         Site simgesi
 - Firestore: `eur3` (Avrupa), Native mod, ücretsiz katman.
 - Veri yolu: `users/{uid}/weeks/{YYYY-MM-DD}` → `{ cells: map, updatedAt: timestamp }`.
 - Güvenlik kuralları yalnızca belge sahibinin okuma/yazma/silmesine izin verir; tüm diğer yollar kapalıdır. Kuralları yayınlamak için: `firebase deploy --only firestore:rules`.
+- Tarayıcı API anahtarı yalnızca yetkili alan adlarına (HTTP referrer kısıtlaması) açıktır. Firebase web yapılandırması istemciye açıktır; gizli bilgi değildir, erişim Firestore kuralları ve Google yetkili alan adlarıyla korunur.
 
-`src/cloud.ts` içindeki Firebase web yapılandırması gizli değildir (web istemcisi yapılandırması); veriler Firestore kuralları ve Google yetkili alan adlarıyla korunur.
+### Ortam değişkenleri
+
+Firebase web yapılandırması kaynak kodda tutulmaz. Yerel geliştirme için proje kökünde `.env.local` oluştur (`.gitignore` kapsamındadır):
+
+```bash
+cp .env.example .env.local
+# VITE_FIREBASE_* değerlerini doldur
+```
+
+GitHub Actions ortamında aynı değerler depo **Settings → Secrets and variables → Actions → Variables** altında `VITE_FIREBASE_*` adlarıyla tanımlıdır ve derleme adımına aktarılır. Böylece API anahtarı depo geçmişine yeni commit’lerde eklenmez.
+
+### Bitiş saati menüsü
+
+Düzenleyicideki “Bitiş saati” düğmesi, 07:00–24:00 arası tüm bitişleri (`1 saat`…`18 saat`) gösteren özel bir listbox açar. Menü `body` üzerinde `position: fixed` olarak konumlanır; düzenleyicinin `overflow` alanı tarafından kırpılmaz, alan varsa yukarı doğru açılır ve seçili saat görünür kalacak şekilde kaydırılır. Klavye: `↑` `↓` `Home` `End` ile gezin, `Enter`/`Boşluk` ile seç, `Esc` ile kapat.
 
 ## Veri ve gizlilik
 

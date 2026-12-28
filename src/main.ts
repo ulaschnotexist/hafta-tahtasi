@@ -644,8 +644,11 @@ function friendlyCloudError(error: unknown): string {
       return 'Bu alan adı Google girişi için yetkili değil.';
     case 'permission-denied':
       return 'Bulut kaydına erişilemedi.';
-    default:
+    default: {
+      const message = error instanceof Error ? error.message : '';
+      if (message.includes('yapılandırması eksik')) return 'Google girişi bu derlemede yapılandırılmamış.';
       return 'Bulut bağlantısında bir sorun oluştu.';
+    }
   }
 }
 

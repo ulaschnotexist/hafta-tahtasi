@@ -24,15 +24,27 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 
-// Firebase web yapılandırması herkese açıktır; veriler Firestore güvenlik kurallarıyla korunur.
+// Firebase web yapılandırması derleme sırasında ortam değişkenlerinden okunur (GitHub Actions değişkenleri / .env.local).
+// Kaynak kodda anahtar tutulmaz; web yapılandırması istemciye açıktır ve Firestore kurallarıyla korunur.
+const env = import.meta.env;
 const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyAahzrjhR-UCUwSswEji7bSyvt4FG8OK8k',
-  authDomain: 'hafta-tahtasi-a92aa.firebaseapp.com',
-  projectId: 'hafta-tahtasi-a92aa',
-  storageBucket: 'hafta-tahtasi-a92aa.firebasestorage.app',
-  messagingSenderId: '876623067329',
-  appId: '1:876623067329:web:67981fcadc038c410bfc40',
+  apiKey: env.VITE_FIREBASE_API_KEY,
+  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: env.VITE_FIREBASE_APP_ID,
 };
+
+function hasFirebaseConfig(): boolean {
+  return Boolean(
+    FIREBASE_CONFIG.apiKey &&
+      FIREBASE_CONFIG.authDomain &&
+      FIREBASE_CONFIG.projectId &&
+      FIREBASE_CONFIG.appId &&
+      FIREBASE_CONFIG.messagingSenderId,
+  );
+}
 
 export interface CloudUser {
   uid: string;
@@ -65,6 +77,7 @@ let redirectSignedIn = false;
 
 function ensureServices(): { auth: Auth; db: Firestore } {
   if (!app) {
+    if (!hasFirebaseConfig()) throw new Error('Firebase yapılandırması eksik.');
     app = getApps()[0] ?? initializeApp(FIREBASE_CONFIG);
     auth = getAuth(app);
     db = getFirestore(app);
