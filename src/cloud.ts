@@ -7,7 +7,6 @@ import {
   getAuth,
   onAuthStateChanged,
   GoogleAuthProvider,
-  signInWithPopup,
   signInWithRedirect,
   getRedirectResult,
   signOut,
@@ -62,6 +61,7 @@ let app: FirebaseApp | null = null;
 let auth: Auth | null = null;
 let db: Firestore | null = null;
 let redirectError: string | null = null;
+let redirectSignedIn = false;
 
 function ensureServices(): { auth: Auth; db: Firestore } {
   if (!app) {
@@ -88,8 +88,10 @@ function mapUser(user: User): CloudUser {
 export async function initAuth(onUser: (user: CloudUser | null) => void): Promise<void> {
   const services = ensureServices();
   redirectError = null;
+  redirectSignedIn = false;
   try {
-    await getRedirectResult(services.auth);
+    const result = await getRedirectResult(services.auth);
+    if (result?.user) redirectSignedIn = true;
   } catch (error) {
     redirectError = getAuthErrorCode(error);
     onUser(null);
@@ -99,25 +101,15 @@ export async function initAuth(onUser: (user: CloudUser | null) => void): Promis
   });
 }
 
-/** Google ile giriş: popup engellenirse yönlendirmeye düşer. */
+/**
+ * Google ile giriş: popup engellerine ve üçüncü taraf çerez kısıtlarına takılmamak için
+ * güvenilir tam sayfa yönlendirme akışını kullanır. Dönüşte getRedirectResult oturumu tamamlar.
+ */
 export async function signInWithGoogle(): Promise<void> {
   const services = ensureServices();
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
-  try {
-    await signInWithPopup(services.auth, provider);
-  } catch (error) {
-    const code = getAuthErrorCode(error);
-    if (
-      code === 'auth/popup-blocked' ||
-      code === 'auth/operation-not-supported-in-this-environment' ||
-      code === 'auth/web-storage-unsupported'
-    ) {
-      await signInWithRedirect(services.auth, provider);
-      return;
-    }
-    throw error;
-  }
+  await signInWithRedirect(services.auth, provider);
 }
 
 export async function signOutCloud(): Promise<void> {
@@ -128,6 +120,13 @@ export async function signOutCloud(): Promise<void> {
 export function takeRedirectError(): string | null {
   const value = redirectError;
   redirectError = null;
+  return value;
+}
+
+/** Sayfa, Google yönlendirmesinden yeni bir oturumla mı döndü? */
+export function takeRedirectSignIn(): boolean {
+  const value = redirectSignedIn;
+  redirectSignedIn = false;
   return value;
 }
 

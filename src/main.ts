@@ -779,6 +779,7 @@ function scheduleCloudInit(): void {
   const start = (): void => {
     void ensureCloudModule()
       .then((mod) => {
+        if (mod.takeRedirectSignIn()) explicitSignIn = true;
         const redirectErrorCode = mod.takeRedirectError();
         if (redirectErrorCode) toast(friendlyCloudError({ code: redirectErrorCode }));
       })
