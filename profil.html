@@ -7,6 +7,7 @@
     <meta name="description" content="weekKit profile." />
     <title data-i18n="title.profile">Profil — weekKit</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
+    <script>try{var k='weekkit:theme',s=localStorage.getItem(k),t=s==='dark'||s==='light'?s:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme='light';}</script>
   </head>
   <body data-page="profile" class="landing-body">
     <a class="skip-link" href="#main" data-i18n="a11y.skip">İçeriğe geç</a>
@@ -23,6 +24,10 @@
           <a href="./rehber.html" data-i18n="nav.guide">Rehber</a>
         </nav>
         <div class="site-head-actions">
+          <button class="theme-btn" type="button" data-theme-toggle aria-label="Koyu temaya geç" title="Koyu temaya geç">
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.6 8.6 0 0 1 9.4 4a8.6 8.6 0 1 0 10.6 10.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /></svg>
+          </button>
           <div class="lang-switch site-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.label">
             <button type="button" data-lang="tr">TR</button>
             <button type="button" data-lang="en">EN</button>

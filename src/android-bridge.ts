@@ -5,6 +5,7 @@ export interface WeekKitAndroidBridge {
   copyToClipboard(text: string): boolean;
   saveFile(base64: string, mime: string, filename: string): void;
   signInWithGoogle(): void;
+  setTheme?(dark: boolean): void;
 }
 
 declare global {

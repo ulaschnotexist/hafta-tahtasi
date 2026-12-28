@@ -1673,3 +1673,32 @@ body[data-page] .site-footer {
     animation: none;
   }
 }
+
+/* ---------- Koyu tema (shareKit) ---------- */
+
+html[data-theme='dark'] .shared-state {
+  background: rgba(243, 238, 227, 0.05);
+}
+
+html[data-theme='dark'] .share-choice input:checked + .share-choice-body small {
+  color: rgba(23, 21, 18, 0.76);
+}
+
+html[data-theme='dark'] .save-state.is-live,
+html[data-theme='dark'] .share-live,
+html[data-theme='dark'] .sd-live {
+  color: #7fd4a3;
+}
+
+html[data-theme='dark'] .sd-delete-btn:hover,
+html[data-theme='dark'] .sd-remove:hover {
+  background: #3a211b;
+}
+
+html[data-theme='dark'] #boardTitle.is-editable:hover {
+  text-decoration-color: rgba(243, 238, 227, 0.45);
+}
+
+html[data-theme='dark'] #boardTitle.is-editing {
+  background: rgba(27, 25, 22, 0.85);
+}

@@ -1528,3 +1528,106 @@ html.is-ios .edge-bottom {
 html.is-ios .edge-bottom.is-dark {
   background-color: var(--ink);
 }
+
+/* ---------- Tema düğmesi ---------- */
+
+.theme-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-light);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.theme-btn:hover {
+  background: var(--yellow);
+}
+
+.theme-btn:active {
+  transform: scale(0.95);
+}
+
+.theme-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.theme-icon-sun {
+  display: none;
+}
+
+html[data-theme='dark'] .theme-icon-sun {
+  display: block;
+}
+
+html[data-theme='dark'] .theme-icon-moon {
+  display: none;
+}
+
+/* ---------- Koyu tema ---------- */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #12110e;
+  --paper-light: #1b1916;
+  --paper-deep: #24211c;
+  --ink: #f3eee3;
+  --ink-soft: #cfc8ba;
+  --muted: #9c9486;
+  --focus: #7cb7ff;
+  --pink: #8a4b62;
+  --yellow: #7a6020;
+  --orange: #a24a27;
+  --orange-deep: #ff9d73;
+  --blue: #2f6794;
+  --green: #3a7253;
+  --lilac: #655491;
+  --pink-soft: #3a242d;
+  --yellow-soft: #3a301a;
+  --blue-soft: #1e3042;
+  --green-soft: #1f3328;
+  --lilac-soft: #2e2742;
+  --rule: rgba(243, 238, 227, 0.16);
+  --rule-strong: rgba(243, 238, 227, 0.34);
+  background-color: #0b0a08;
+}
+
+html[data-theme='dark'] .hero-home {
+  background: linear-gradient(125deg, #2c1d25 0%, #2a231b 32%, #282415 64%, var(--paper) 100%);
+}
+
+html[data-theme='dark'] .home-link-text small {
+  color: rgba(243, 238, 227, 0.82);
+}
+
+html[data-theme='dark'] .brand-name span {
+  color: #ff9d73;
+}
+
+html[data-theme='dark'] .site-foot {
+  background: #0b0a08;
+  color: #f3eee3;
+}
+
+html[data-theme='dark'] .site-foot .brand-mark i,
+html[data-theme='dark'] .site-foot-brand .brand-mark i {
+  border-color: #f3eee3;
+}
+
+html[data-theme='dark'] .site-foot-logo span {
+  color: #f4be3f;
+}
+
+html[data-theme='dark'] .profile-status {
+  color: #7fd4a3;
+}
+
+html[data-theme='dark'] .guide-main {
+  background: radial-gradient(circle at 92% 0%, rgba(62, 143, 219, 0.14), transparent 34%);
+}

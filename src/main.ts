@@ -1,5 +1,6 @@
 import { initMobileEdge } from './mobile-edge';
 import { getAndroidBridge } from './android-bridge';
+import { initTheme } from './theme';
 import '@fontsource/anton/latin-ext-400.css';
 import '@fontsource/anton/latin-400.css';
 import '@fontsource-variable/space-grotesk/wght.css';
@@ -5739,6 +5740,7 @@ function refreshLanguage(): void {
   if (endMenuOpen) closeEndMenu(false);
   refreshLocaleData();
   applyI18n(document);
+  initTheme();
   yearEl.textContent = String(new Date().getFullYear());
   buildCategories();
   buildSuggestions();
@@ -5779,6 +5781,7 @@ function init(): void {
   bindEvents();
   window.addEventListener('weekkit:langchange', refreshLanguage);
   applyI18n(document);
+  initTheme();
   yearEl.textContent = String(new Date().getFullYear());
   setActiveNav();
   updateSharedCountBadge();

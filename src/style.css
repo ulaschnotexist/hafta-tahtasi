@@ -4253,3 +4253,176 @@ html.is-ios .edge-bottom {
 html.is-ios .edge-bottom.is-dark {
   background-color: var(--ink);
 }
+
+/* ---------- Tema düğmesi ---------- */
+
+.theme-btn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border: 1.6px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper-light);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.theme-btn:hover {
+  background: var(--yellow);
+}
+
+.theme-btn:active {
+  transform: scale(0.95);
+}
+
+.theme-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.theme-icon-sun {
+  display: none;
+}
+
+html[data-theme='dark'] .theme-icon-sun {
+  display: block;
+}
+
+html[data-theme='dark'] .theme-icon-moon {
+  display: none;
+}
+
+/* ---------- Koyu tema ---------- */
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #12110e;
+  --paper-light: #1b1916;
+  --paper-deep: #24211c;
+  --paper-dark: #2e2a23;
+  --ink: #f3eee3;
+  --ink-soft: #cfc8ba;
+  --muted: #9c9486;
+  --focus: #7cb7ff;
+  --pink: #8a4b62;
+  --yellow: #7a6020;
+  --orange: #a24a27;
+  --orange-deep: #ff9d73;
+  --blue: #2f6794;
+  --green: #3a7253;
+  --lilac: #655491;
+  --sand: #4a443a;
+  --pink-soft: #3a242d;
+  --yellow-soft: #3a301a;
+  --blue-soft: #1e3042;
+  --green-soft: #1f3328;
+  --lilac-soft: #2e2742;
+  --rule: rgba(243, 238, 227, 0.16);
+  --rule-strong: rgba(243, 238, 227, 0.34);
+  background-color: #0b0a08;
+}
+
+html[data-theme='dark'] body {
+  background-image: none;
+}
+
+html[data-theme='dark'] .d5 {
+  --day-c: #39332b;
+  --day-ink: #f3eee3;
+  --day-track: rgba(243, 238, 227, 0.24);
+}
+
+html[data-theme='dark'] .progress {
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='dark'] .cell.is-weekend:not(.is-filled):not(.is-selected) {
+  background: rgba(243, 238, 227, 0.035);
+}
+
+html[data-theme='dark'] .cell:hover:not(.is-filled):not(.is-selected) {
+  background: rgba(243, 238, 227, 0.08);
+}
+
+html[data-theme='dark'] .site-footer {
+  background: #0b0a08;
+  color: var(--ink);
+}
+
+html[data-theme='dark'] .site-footer .brand-mark-light i {
+  border-color: #f3eee3;
+}
+
+html[data-theme='dark'] .site-footer .footer-logo span {
+  color: #f4be3f;
+}
+
+html[data-theme='dark'] .site-footer .footer-links a,
+html[data-theme='dark'] .site-footer .footer-links button {
+  color: #f3eee3;
+}
+
+html[data-theme='dark'] .site-footer .footer-links a:hover,
+html[data-theme='dark'] .site-footer .footer-links button:hover {
+  color: #f4be3f;
+  border-color: #f4be3f;
+}
+
+html[data-theme='dark'] .toast {
+  background: #2a2620;
+  color: var(--ink);
+  border-color: var(--paper-light);
+}
+
+html[data-theme='dark'] .editor-layer::before {
+  background: linear-gradient(to top, rgba(18, 17, 14, 0.97) 25%, rgba(18, 17, 14, 0));
+}
+
+html[data-theme='dark'] #activityInput:focus,
+html[data-theme='dark'] .editor-note-trigger:hover,
+html[data-theme='dark'] .note-editor {
+  background: #211e19;
+}
+
+html[data-theme='dark'] .note-editor {
+  color: var(--ink);
+}
+
+html[data-theme='dark'] .editor-note-preview.is-postit,
+html[data-theme='dark'] .note-paper {
+  background: #3b3320;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme='dark'] .note-paper {
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme='dark'] .editor-note-preview.is-postit::after,
+html[data-theme='dark'] .note-paper::after {
+  background: linear-gradient(135deg, #4d4226 0%, #3a311d 100%);
+}
+
+html[data-theme='dark'] .modal::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+html[data-theme='dark'] .btn-ink,
+html[data-theme='dark'] .account-main-btn,
+html[data-theme='dark'] .editor-submit {
+  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .account-btn-icon,
+html[data-theme='dark'] .account-pop-badge {
+  background: #fbf7ee;
+  color: #171512;
+}
+
+html[data-theme='dark'] .account-main-btn svg.account-google {
+  background: #fff;
+}

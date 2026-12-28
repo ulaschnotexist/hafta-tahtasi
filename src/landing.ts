@@ -8,6 +8,7 @@ import '@fontsource/space-mono/latin-700.css';
 import { applyI18n } from './i18n';
 import { renderSiteAccount } from './site-account';
 import { initMobileEdge } from './mobile-edge';
+import { initTheme } from './theme';
 import './landing.css';
 
 // Paylaşım bağlantıları ana sayfaya düşerse doğrudan shareKit sayfasına taşı.
@@ -21,6 +22,7 @@ if (incomingShare) {
 }
 
 applyI18n(document);
+initTheme();
 renderSiteAccount(document);
 initMobileEdge();
 window.addEventListener('weekkit:langchange', () => {

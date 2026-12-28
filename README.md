@@ -43,6 +43,7 @@ weekKit; Pazartesi–Pazar, 06:00–24:00 arasındaki 18 saati saatlik dilimlere
 - **Yedekleme:** Tüm kişisel haftalar `weekkit-YYYY-MM-DD.json` olarak indirilir; içe aktarma doğrular ve temizler.
 - **Klavye & erişilebilirlik:** Ok tuşları, `Enter`, `Boşluk`, `Esc`, `Home/End`; görünür odak halkaları, ARIA etiketleri, `prefers-reduced-motion`, canlı bildirimler.
 - **Hafiflik:** Sabit gren kaplaması yok; seçim sırasında tablo yeniden kurulmaz; sürükleme önizlemesi `requestAnimationFrame` ile boyanır.
+- **Koyu tema:** Tüm sayfalarda (ana sayfa, weekKit, shareKit, Rehber, Profil) sağ üstteki güneş/ay düğmesi açık ve koyu tema arasında geçirir. Seçim `weekkit:theme` anahtarında saklanır, ilk açılışta sistem tercihi kullanılır; tüm paneller, tahta, gün başlıkları, postit notlar, düzenleyici, pencereler, menüler ve altbilgi koyu palete uyarlanır. Android APK'da durum ve gezinme çubukları da tema rengine uyar.
 
 ## Teknoloji ve klasör yapısı
 

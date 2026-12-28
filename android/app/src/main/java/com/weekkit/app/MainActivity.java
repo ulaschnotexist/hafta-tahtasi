@@ -63,6 +63,7 @@ public class MainActivity extends Activity {
     private static final int GOOGLE_SIGN_IN_REQUEST = 1002;
 
     private WebView webView;
+    private View rootView;
     private ValueCallback<Uri[]> filePathCallback;
     private long lastAuthRequestAt = 0L;
     private boolean googleSignInActive = false;
@@ -78,6 +79,7 @@ public class MainActivity extends Activity {
         FrameLayout root = new FrameLayout(this);
         root.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         root.setBackgroundColor(Color.parseColor("#F3EEE3"));
+        rootView = root;
 
         webView = new WebView(this);
         webView.setBackgroundColor(Color.parseColor("#F3EEE3"));
@@ -380,6 +382,19 @@ public class MainActivity extends Activity {
                 Log.e(TAG, "saveFile failed", e);
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Dosya kaydedilemedi", Toast.LENGTH_LONG).show());
             }
+        }
+
+        @JavascriptInterface
+        public void setTheme(final boolean dark) {
+            runOnUiThread(() -> {
+                int surface = Color.parseColor(dark ? "#12110e" : "#F3EEE3");
+                int nav = Color.parseColor(dark ? "#0b0a08" : "#171512");
+                getWindow().setStatusBarColor(surface);
+                getWindow().setNavigationBarColor(nav);
+                getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+                if (webView != null) webView.setBackgroundColor(surface);
+                if (rootView != null) rootView.setBackgroundColor(surface);
+            });
         }
 
         @JavascriptInterface

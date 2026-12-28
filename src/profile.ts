@@ -9,6 +9,7 @@ import type { CloudUser } from './cloud';
 import { applyI18n, t } from './i18n';
 import { renderSiteAccount } from './site-account';
 import { initMobileEdge } from './mobile-edge';
+import { initTheme } from './theme';
 import {
   PROFILE_COLORS,
   cacheAccount,
@@ -39,6 +40,7 @@ const statusEl = $<HTMLSpanElement>('profileStatus');
 const accountEl = $<HTMLDivElement>('profileAccount');
 
 applyI18n(document);
+initTheme();
 renderSiteAccount(document);
 initMobileEdge();
 
