@@ -26,6 +26,24 @@ android {
         buildConfig true
     }
 
+    signingConfigs {
+        release {
+            // Kuruluma hazır APK, Firebase'e SHA-1'i tanımlı imza anahtarıyla imzalanır.
+            storeFile file(System.getProperty("user.home") + "/.android/debug.keystore")
+            storePassword "android"
+            keyAlias "androiddebugkey"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

@@ -46,7 +46,7 @@ fs.writeFileSync(path.join(androidDir, 'local.properties'), `${localProps}\n`);
 
 const wrapper = path.join(androidDir, 'gradlew');
 let gradleCmd = wrapper;
-let gradleArgs = ['--no-daemon', 'assembleDebug'];
+let gradleArgs = ['--no-daemon', 'assembleRelease'];
 if (!fs.existsSync(wrapper)) {
   const dists = path.join(os.homedir(), '.gradle/wrapper/dists');
   let cached = null;
@@ -64,7 +64,7 @@ if (!fs.existsSync(wrapper)) {
 console.log('▸ Gradle ile APK derleniyor…');
 run(gradleCmd, gradleArgs, { cwd: androidDir });
 
-const apk = path.join(androidDir, 'app/build/outputs/apk/debug/app-debug.apk');
+const apk = path.join(androidDir, 'app/build/outputs/apk/release/app-release.apk');
 const out = path.join(root, 'weekkit-android.apk');
 fs.copyFileSync(apk, out);
 console.log(`\n✓ APK hazır: ${out}`);
