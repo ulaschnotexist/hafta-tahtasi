@@ -1,4 +1,4 @@
-<a class="skip-link" href="#tahta">İçeriğe geç</a>
+<a class="skip-link" href="#tahta" data-i18n="a11y.skip">İçeriğe geç</a>
 
 <!-- İkon kütüphanesi -->
 <svg class="sprite" aria-hidden="true" width="0" height="0" focusable="false">
@@ -37,6 +37,10 @@
     <path d="M2.8 19.2c.5-3.2 2.9-5 6.2-5s5.7 1.8 6.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
     <path d="M15.4 5.8a3.1 3.1 0 0 1 0 5.5M17.6 14.4c2 .6 3.3 2.2 3.6 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
   </symbol>
+  <symbol id="i-user" viewBox="0 0 24 24">
+    <circle cx="12" cy="8" r="3.8" fill="none" stroke="currentColor" stroke-width="2" />
+    <path d="M4.5 20c.7-4 3.5-6 7.5-6s6.8 2 7.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+  </symbol>
   <symbol id="i-link" viewBox="0 0 24 24">
     <path d="M10.2 13.8a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.4 1.4M13.8 10.2a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.4-1.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
   </symbol>
@@ -54,6 +58,10 @@
   <symbol id="i-pencil" viewBox="0 0 24 24">
     <path d="M4 20l1-4.4L16.6 4a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L8.4 19 4 20zM14.8 5.8l3.4 3.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
   </symbol>
+  <symbol id="i-note" viewBox="0 0 24 24">
+    <path d="M6 3.5h8.5L18 7v13.5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+    <path d="M9 11h6M9 14.5h6M9 18h3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+  </symbol>
   <symbol id="i-google" viewBox="0 0 48 48">
     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
     <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
@@ -62,110 +70,120 @@
   </symbol>
 </svg>
 
-<!-- Üst şerit: yalnızca marka, hesap ve menü -->
+<!-- Üst şerit: marka, dil, hesap ve menü -->
 <header class="topbar app-topbar" id="top">
   <div class="topbar-inner">
-    <a class="brand" href="./index.html" aria-label="Hafta Tahtası ana sayfa">
+    <a class="brand" href="./index.html" aria-label="weekKit" data-i18n-attr="aria-label:brand.home">
       <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-      <span class="brand-name">hafta tahtası<span>.</span></span>
+      <span class="brand-name">weekKit<span>.</span></span>
     </a>
     <div class="topbar-action">
-      <button class="account-btn is-guest" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountPop" aria-label="Google hesabı">
+      <div class="lang-switch topbar-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+        <button type="button" data-lang="tr">TR</button>
+        <button type="button" data-lang="en">EN</button>
+        <button type="button" data-lang="de">DE</button>
+      </div>
+      <button class="account-btn is-guest" id="accountBtn" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="accountPop" aria-label="Log in" data-i18n-attr="aria-label:auth.accountAriaGuest">
         <span class="account-btn-icon" id="accountBtnIcon" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
-        <span class="account-btn-label" id="accountBtnLabel">Google ile giriş</span>
+        <span class="account-btn-label" id="accountBtnLabel" data-i18n="auth.login">Giriş yap</span>
       </button>
       <div class="account-pop" id="accountPop" hidden>
         <div class="account-guest" id="accountGuest">
           <span class="account-pop-badge" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
-          <b class="account-pop-title">Planlarını buluta al</b>
-          <p class="account-pop-text">Google hesabınla giriş yap; haftaların hesabına bağlı bulutta saklansın. Paylaşımlı haftalara katılmak ve paylaşmak için de giriş gerekir.</p>
+          <b class="account-pop-title" data-i18n="auth.pop.title">Giriş yap</b>
+          <p class="account-pop-text" data-i18n="auth.pop.text">İlerlemeni kaybetmemek için giriş yap.</p>
           <button class="btn btn-ink account-main-btn" id="signInBtn" type="button">
             <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg>
-            <span id="signInBtnText">Google ile devam et</span>
+            <span id="signInBtnText" data-i18n="auth.continueGoogle">Google ile devam et</span>
           </button>
-          <p class="account-fine">Yalnızca adın ve e-posta adresin kullanılır. Planların sana özeldir.</p>
         </div>
         <div class="account-user" id="accountUser" hidden>
           <div class="account-id">
             <span class="account-avatar" id="accountAvatarWrap" aria-hidden="true"></span>
             <span class="account-id-text"><b id="accountName">—</b><small id="accountEmail">—</small></span>
           </div>
-          <p class="account-cloud" id="accountCloud"><i aria-hidden="true"></i><span id="accountCloudText">Bulut eşitleniyor…</span></p>
+          <p class="account-cloud" id="accountCloud"><i aria-hidden="true"></i><span id="accountCloudText">…</span></p>
           <div class="account-actions">
-            <button class="account-action" id="syncNowBtn" type="button">Şimdi eşitle</button>
-            <button class="account-action account-action-danger" id="signOutBtn" type="button">Çıkış yap</button>
+            <a class="account-action" href="./profil.html" data-i18n="menu.profile">Profil</a>
+            <button class="account-action" id="syncNowBtn" type="button" data-i18n="auth.syncNow">Şimdi eşitle</button>
+            <button class="account-action account-action-danger" id="signOutBtn" type="button" data-i18n="auth.signOut">Çıkış yap</button>
           </div>
         </div>
       </div>
       <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menuPop">
-        <span>Menü</span>
+        <span data-i18n="menu.button">Menü</span>
         <span class="menu-lines" aria-hidden="true"><i></i><i></i><i></i></span>
       </button>
       <div class="menu-pop" id="menuPop" hidden>
-        <p class="menu-meta" id="menuMeta">Bu tarayıcıda 0 hafta kayıtlı</p>
+        <p class="menu-meta" id="menuMeta"></p>
         <button class="menu-item" type="button" data-menu="guide">
           <span class="menu-item-icon"><svg><use href="#i-help"></use></svg></span>
-          <span><b>Hızlı rehber</b><small>Üç adımda haftalık tahta</small></span>
+          <span><b data-i18n="menu.guide">Hızlı rehber</b><small data-i18n="menu.guide.sub">Üç adımda weekKit</small></span>
         </button>
+        <a class="menu-item" href="./profil.html">
+          <span class="menu-item-icon"><svg><use href="#i-user"></use></svg></span>
+          <span><b data-i18n="menu.profile">Profil</b><small data-i18n="menu.profile.sub">İsim ve fotoğraf</small></span>
+        </a>
         <button class="menu-item" type="button" data-menu="export">
           <span class="menu-item-icon"><svg><use href="#i-download"></use></svg></span>
-          <span><b>Verileri dışa aktar</b><small>Tüm haftaları JSON olarak indir</small></span>
+          <span><b data-i18n="menu.export">Verileri dışa aktar</b><small data-i18n="menu.export.sub">Tüm haftaları JSON olarak indir</small></span>
         </button>
         <button class="menu-item" type="button" data-menu="import">
           <span class="menu-item-icon"><svg><use href="#i-upload"></use></svg></span>
-          <span><b>Verileri içe aktar</b><small>Daha önce aldığın yedeği yükle</small></span>
+          <span><b data-i18n="menu.import">Verileri içe aktar</b><small data-i18n="menu.import.sub">Bir yedeği geri yükle</small></span>
         </button>
+        <hr class="menu-rule" />
+        <div class="menu-lang">
+          <span class="menu-lang-label" data-i18n="menu.language">Dil</span>
+          <div class="lang-switch" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+            <button type="button" data-lang="tr">TR</button>
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="de">DE</button>
+          </div>
+        </div>
         <hr class="menu-rule" />
         <button class="menu-item menu-item-danger" type="button" data-menu="clear">
           <span class="menu-item-icon"><svg><use href="#i-trash"></use></svg></span>
-          <span><b>Bu haftayı temizle</b><small>Yalnızca görünen haftayı sil</small></span>
+          <span><b data-i18n="menu.clear">Bu haftayı temizle</b><small data-i18n="menu.clear.sub">Yalnızca görünen haftayı sil</small></span>
         </button>
       </div>
     </div>
   </div>
 </header>
 
-<!-- Sayfa sekmeleri: ayrı, ince gezinme şeridi -->
-<nav class="pagenav" aria-label="Site sayfaları">
+<!-- Sayfa sekmeleri -->
+<nav class="pagenav" aria-label="Site pages" data-i18n-attr="aria-label:nav.label">
   <div class="pagenav-inner">
     <a class="pagenav-link" href="./planla.html" data-nav="planner">
-      <svg aria-hidden="true"><use href="#i-grid"></use></svg><span>Hafta Tahtam</span>
+      <svg aria-hidden="true"><use href="#i-grid"></use></svg><span data-i18n="nav.weekkit">weekKit</span>
     </a>
     <a class="pagenav-link" href="./paylasim.html" data-nav="shared">
-      <svg aria-hidden="true"><use href="#i-users"></use></svg><span>Paylaşımlı Haftalar</span>
+      <svg aria-hidden="true"><use href="#i-users"></use></svg><span data-i18n="nav.sharekit">shareKit</span>
       <span class="pagenav-badge" id="navSharedCount" hidden>0</span>
     </a>
     <a class="pagenav-link" href="./rehber.html" data-nav="guide">
-      <svg aria-hidden="true"><use href="#i-help"></use></svg><span>Nasıl Çalışır?</span>
+      <svg aria-hidden="true"><use href="#i-help"></use></svg><span data-i18n="nav.guide">Rehber</span>
     </a>
   </div>
 </nav>
 
 <main>
   <section class="board-section app-section" id="tahta" aria-labelledby="boardTitle">
-    <div class="page-head" id="plannerPageHead">
-      <div>
-        <p class="eyebrow">Hafta Tahtam</p>
-        <h1>Haftanı saat saat planla</h1>
-      </div>
-      <p class="page-head-note">Bir saati seç, ne yapacağını yaz. Her şey otomatik kaydedilir. <a href="./paylasim.html">Paylaşımlı Haftalar</a> buradan ayrı ilerler; buradaki değişiklikler paylaştığın haftaları etkilemez.</p>
-    </div>
-
-    <!-- Paylaşımlı Haftalar (yalnızca paylaşım sayfasında görünür) -->
+    <!-- shareKit (yalnızca paylaşım sayfasında görünür) -->
     <div class="shared-hub" id="sharedHub" hidden>
       <div class="shared-hub-head">
         <div class="shared-hub-intro">
-          <p class="eyebrow">Birlikte planlayın</p>
-          <h1 id="sharedHubTitle">Paylaşımlı Haftalar</h1>
-          <p class="shared-hub-lead">Bir haftayı ya da tarihsiz genel bir düzeni bağlantıyla paylaş. Açan kişi canlı görsün; istersen birlikte düzenleyin.</p>
+          <p class="eyebrow">shareKit</p>
+          <h1 id="sharedHubTitle">shareKit</h1>
+          <p class="shared-hub-lead" data-i18n="share.lead">Bir haftayı birlikte, canlı planlayın.</p>
         </div>
         <div class="shared-hub-actions" id="sharedHubActions">
           <button class="btn btn-ink shared-new-btn" id="openCreateShareBtn" type="button" hidden>
-            <svg aria-hidden="true"><use href="#i-plus"></use></svg><span>Yeni paylaşım</span>
+            <svg aria-hidden="true"><use href="#i-plus"></use></svg><span data-i18n="share.new">Yeni paylaşım</span>
           </button>
         </div>
       </div>
-      <div class="shared-list" id="sharedList" aria-label="Paylaşılan haftalar"></div>
+      <div class="shared-list" id="sharedList" aria-label="shareKit" data-i18n-attr="aria-label:nav.sharekit"></div>
       <div class="shared-detail" id="sharedDetail" hidden></div>
     </div>
 
@@ -173,55 +191,55 @@
       <div class="week-nav">
         <p class="eyebrow" id="boardEyebrow">Haftalık tahta</p>
         <div class="week-title-row">
-          <h2 id="boardTitle">53. Hafta</h2>
-          <span class="week-range" id="weekRange">28 Aralık – 3 Ocak 2027</span>
+          <h2 id="boardTitle">—</h2>
+          <span class="week-range" id="weekRange">—</span>
         </div>
         <div class="week-controls">
-          <button class="icon-btn" id="prevWeek" type="button" aria-label="Önceki hafta">
+          <button class="icon-btn" id="prevWeek" type="button" aria-label="Önceki hafta" data-i18n-attr="aria-label:week.prev">
             <svg><use href="#i-arrow-left"></use></svg>
           </button>
-          <button class="pill-btn" id="todayBtn" type="button">Bu hafta</button>
-          <button class="icon-btn" id="nextWeek" type="button" aria-label="Sonraki hafta">
+          <button class="pill-btn" id="todayBtn" type="button" data-i18n="week.today">Bu hafta</button>
+          <button class="icon-btn" id="nextWeek" type="button" aria-label="Sonraki hafta" data-i18n-attr="aria-label:week.next">
             <svg><use href="#i-arrow-right"></use></svg>
           </button>
-          <span class="week-status" id="weekStatus">Bu haftaya bakıyorsun</span>
+          <span class="week-status" id="weekStatus"></span>
         </div>
       </div>
 
       <div class="kpi" id="kpi" aria-live="polite">
         <div class="kpi-main">
           <span class="kpi-value" id="kpiPct">%0</span>
-          <span class="kpi-label" id="kpiLabel">Henüz plan yok</span>
+          <span class="kpi-label" id="kpiLabel"></span>
         </div>
         <div class="kpi-bars">
-          <div class="progress" role="progressbar" aria-label="Haftalık tamamlanma" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
+          <div class="progress" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar" data-i18n-attr="aria-label:kpi.progressAria">
             <span id="progressFill"></span>
           </div>
           <div class="kpi-nums">
-            <span><b id="kpiPlanned">0</b> saat planlandı</span>
-            <span><b id="kpiDone">0</b> saat tamamlandı</span>
+            <span><b id="kpiPlanned">0</b> <span id="kpiPlannedLabel" data-i18n="kpi.planned">saat planlandı</span></span>
+            <span><b id="kpiDone">0</b> <span id="kpiDoneLabel" data-i18n="kpi.done">saat tamamlandı</span></span>
           </div>
         </div>
       </div>
     </div>
 
     <div class="board-toolbar" id="boardToolbar">
-      <div class="view-switch" role="group" aria-label="Görünüm">
-        <span class="toolbar-label">Görünüm</span>
+      <div class="view-switch" role="group" aria-label="View" data-i18n-attr="aria-label:toolbar.view">
+        <span class="toolbar-label" data-i18n="toolbar.view">Görünüm</span>
         <div class="segmented">
-          <button type="button" data-view="week" id="viewWeekBtn" aria-pressed="true"><svg aria-hidden="true"><use href="#i-grid"></use></svg>Hafta</button>
-          <button type="button" data-view="day" id="viewDayBtn" aria-pressed="false">Gün</button>
+          <button type="button" data-view="week" id="viewWeekBtn" aria-pressed="true"><svg aria-hidden="true"><use href="#i-grid"></use></svg><span data-i18n="toolbar.week">Hafta</span></button>
+          <button type="button" data-view="day" id="viewDayBtn" aria-pressed="false"><span data-i18n="toolbar.day">Gün</span></button>
         </div>
       </div>
       <div class="toolbar-actions">
-        <button class="tool-btn" id="exportBtn" type="button" title="Tüm haftaları JSON olarak indir" aria-label="Verileri dışa aktar">
-          <svg aria-hidden="true"><use href="#i-download"></use></svg><span>Dışa aktar</span>
+        <button class="tool-btn" id="exportBtn" type="button" title="Export" aria-label="Export" data-i18n-attr="title:toolbar.exportTitle;aria-label:toolbar.export">
+          <svg aria-hidden="true"><use href="#i-download"></use></svg><span data-i18n="toolbar.export">Dışa aktar</span>
         </button>
-        <button class="tool-btn" id="importBtn" type="button" title="JSON yedeği yükle" aria-label="Verileri içe aktar">
-          <svg aria-hidden="true"><use href="#i-upload"></use></svg><span>İçe aktar</span>
+        <button class="tool-btn" id="importBtn" type="button" title="Import" aria-label="Import" data-i18n-attr="title:toolbar.importTitle;aria-label:toolbar.import">
+          <svg aria-hidden="true"><use href="#i-upload"></use></svg><span data-i18n="toolbar.import">İçe aktar</span>
         </button>
-        <button class="tool-btn tool-btn-danger" id="clearBtn" type="button" title="Bu haftadaki tüm aktiviteleri sil" aria-label="Bu haftayı temizle">
-          <svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Temizle</span>
+        <button class="tool-btn tool-btn-danger" id="clearBtn" type="button" title="Clear" aria-label="Clear" data-i18n-attr="title:toolbar.clearTitle;aria-label:toolbar.clear">
+          <svg aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="toolbar.clear">Temizle</span>
         </button>
       </div>
     </div>
@@ -229,19 +247,19 @@
     <div class="board-frame" id="boardFrame">
       <div class="board-topline">
         <p class="board-hint" id="boardHint">
-          <span class="hint-item"><b>Tıkla</b> seç</span>
-          <span class="hint-item"><b>Sürükle</b> aralık boya</span>
-          <span class="hint-item"><b>Çift tıkla</b> tamamla</span>
-          <span class="hint-item readonly-hint" id="readonlyHint" hidden><b>Salt görüntüleme</b> · yalnızca sahibi ve düzenleyiciler değiştirebilir</span>
-          <button class="hint-help" id="hintHelp" type="button">Tüm ipuçları</button>
+          <span class="hint-item" data-i18n-html="hint.click"><b>Tıkla</b> seç</span>
+          <span class="hint-item" data-i18n-html="hint.drag"><b>Sürükle</b> aralık boya</span>
+          <span class="hint-item" data-i18n-html="hint.dbl"><b>Çift tıkla</b> tamamla</span>
+          <span class="hint-item readonly-hint" id="readonlyHint" hidden data-i18n-html="hint.readonly"></span>
+          <button class="hint-help" id="hintHelp" type="button" data-i18n="hint.all">Tüm ipuçları</button>
         </p>
-        <p class="save-state" id="saveState" aria-live="polite"><i aria-hidden="true"></i><span id="saveText">Otomatik kayıt açık</span></p>
+        <p class="save-state" id="saveState" aria-live="polite"><i aria-hidden="true"></i><span id="saveText" data-i18n="save.auto">Otomatik kayıt açık</span></p>
       </div>
 
-      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Gün seç" hidden></div>
+      <div class="day-tabs" id="dayTabs" role="tablist" aria-label="Choose a day" data-i18n-attr="aria-label:grid.dayTabsAria" hidden></div>
 
       <div class="grid-scroll" id="gridScroll">
-        <div class="grid" id="grid" role="grid" aria-label="Haftalık saat tahtası"></div>
+        <div class="grid" id="grid" role="grid" aria-label="weekKit"></div>
       </div>
     </div>
   </section>
@@ -250,10 +268,10 @@
   <section class="summary-section app-summary" id="summarySection" aria-labelledby="summaryTitle">
     <div class="section-head">
       <div>
-        <p class="eyebrow">Haftanın dökümü</p>
-        <h2 id="summaryTitle">Gün gün ilerleme</h2>
+        <p class="eyebrow" data-i18n="summary.eyebrow">Haftanın dökümü</p>
+        <h2 id="summaryTitle" data-i18n="summary.title">Gün gün ilerleme</h2>
       </div>
-      <p class="section-note">Bir güne tıkla, o günü yakından aç.</p>
+      <p class="section-note" data-i18n="summary.note">Bir güne tıkla, o günü yakından aç.</p>
     </div>
     <div class="day-cards" id="dayCards"></div>
   </section>
@@ -264,24 +282,21 @@
     <div class="footer-brand">
       <span class="brand-mark brand-mark-light" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
       <div>
-        <p class="footer-logo">hafta tahtası<span>.</span></p>
-        <p class="footer-tag">Yedi gün, on sekiz saat, tek tahta.</p>
+        <p class="footer-logo">weekKit<span>.</span></p>
+        <p class="footer-tag" data-i18n="footer.tagline">Haftalık planlayıcı</p>
       </div>
     </div>
-    <p class="footer-note app-footer-note">
-      Giriş yapmadan yalnızca bu cihazda kullanabilirsin. Google hesabınla giriş yaparsan haftaların bulutta saklanır; paylaştığın haftaları yalnızca bağlantıyı açan girişli kişiler görebilir.
-    </p>
     <div class="footer-links">
-      <a href="./index.html">Ana sayfa</a>
-      <a href="./planla.html">Hafta Tahtam</a>
-      <a href="./paylasim.html">Paylaşımlı Haftalar</a>
-      <a href="./rehber.html">Nasıl Çalışır?</a>
+      <a href="./index.html" data-i18n="nav.home">Ana sayfa</a>
+      <a href="./planla.html" data-i18n="nav.weekkit">weekKit</a>
+      <a href="./paylasim.html" data-i18n="nav.sharekit">shareKit</a>
+      <a href="./rehber.html" data-i18n="nav.guide">Rehber</a>
     </div>
   </div>
   <div class="footer-bottom">
-    <span>© <span id="year">2026</span> Hafta Tahtası</span>
+    <span>© <span id="year">2026</span> weekKit</span>
     <span class="footer-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-    <span>Sürüm 2.0 · Paylaşımlı haftalar</span>
+    <span data-i18n="footer.version">weekKit · v2.0</span>
   </div>
 </footer>
 
@@ -293,39 +308,44 @@
         <span class="editor-day-swatch" id="editorSwatch" aria-hidden="true"></span>
         <div>
           <p class="editor-eyebrow" id="editorEyebrow">Yeni aktivite</p>
-          <h2 id="editorTitle">Pazartesi · 09:00–10:00</h2>
+          <h2 id="editorTitle">—</h2>
         </div>
       </div>
       <div class="editor-range" role="group" aria-labelledby="endLabel">
-        <span id="endLabel">Bitiş saati</span>
+        <span id="endLabel" data-i18n="editor.endLabel">Bitiş saati</span>
         <button class="end-trigger" id="endTrigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="endMenu">
-          <span id="endTriggerText">10:00</span>
+          <span id="endTriggerText">—</span>
           <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.2 1.5L6 6.3l4.8-4.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
       </div>
-      <button class="icon-btn icon-btn-sm editor-close" id="editorClose" type="button" aria-label="Düzenleyiciyi kapat">
+      <button class="icon-btn icon-btn-sm editor-close" id="editorClose" type="button" aria-label="Close editor" data-i18n-attr="aria-label:editor.close">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
 
     <form class="editor-form" id="editorForm" novalidate autocomplete="off">
       <div class="editor-input-wrap">
-        <label class="sr-only" for="activityInput">Aktivite adı</label>
-        <input id="activityInput" name="activity" type="text" maxlength="60" placeholder="Ne yapacaksın?" autocomplete="off" spellcheck="false" />
+        <label class="sr-only" for="activityInput" data-i18n="editor.activityLabel">Aktivite adı</label>
+        <input id="activityInput" name="activity" type="text" maxlength="60" placeholder="Ne yapacaksın?" autocomplete="off" spellcheck="false" data-i18n-attr="placeholder:editor.placeholder" />
         <span class="editor-char" id="activityCount" aria-hidden="true">0/60</span>
       </div>
-      <div class="editor-cats" id="editorCats" role="group" aria-label="Kategori seç"></div>
-      <button class="btn btn-ink editor-submit" id="editorSubmit" type="submit" disabled>Yerleştir</button>
+      <div class="editor-cats" id="editorCats" role="group" aria-label="Category" data-i18n-attr="aria-label:editor.catsAria"></div>
+      <button class="btn btn-ink editor-submit" id="editorSubmit" type="submit" disabled data-i18n="editor.submit">Yerleştir</button>
     </form>
 
+    <div class="editor-note-wrap">
+      <label class="sr-only" for="activityNote" data-i18n="editor.noteLabel">Not</label>
+      <textarea id="activityNote" name="note" rows="1" maxlength="240" placeholder="Not ekle (isteğe bağlı)" autocomplete="off" data-i18n-attr="placeholder:editor.notePlaceholder"></textarea>
+    </div>
+
     <div class="editor-bottom">
-      <div class="suggestions" id="suggestions" aria-label="Hızlı öneriler"></div>
+      <div class="suggestions" id="suggestions" aria-label="Suggestions" data-i18n-attr="aria-label:editor.suggestionsAria"></div>
       <div class="editor-extra" id="editorExtra" hidden>
         <button class="chip-btn" id="toggleDoneBtn" type="button">
           <svg aria-hidden="true"><use href="#i-check"></use></svg><span id="toggleDoneLabel">Tamamlandı işaretle</span>
         </button>
         <button class="chip-btn chip-btn-danger" id="deleteBtn" type="button">
-          <svg aria-hidden="true"><use href="#i-trash"></use></svg><span>Aralığı sil</span>
+          <svg aria-hidden="true"><use href="#i-trash"></use></svg><span data-i18n="editor.delete">Aralığı sil</span>
         </button>
       </div>
     </div>
@@ -337,47 +357,44 @@
   <div class="modal-card">
     <div class="modal-head">
       <div>
-        <p class="eyebrow">Kısa rehber</p>
-        <h2 id="guideDialogTitle">Üç hamlede haftalık tahta</h2>
+        <p class="eyebrow" data-i18n="guide.eyebrow">Kısa rehber</p>
+        <h2 id="guideDialogTitle" data-i18n="guide.title">Üç adımda weekKit</h2>
       </div>
-      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="guideDialog" aria-label="Rehberi kapat">
+      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="guideDialog" aria-label="Close" data-i18n-attr="aria-label:common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
     <ol class="modal-steps">
-      <li><span class="step-badge step-pink">1</span><div><b>Seç.</b> Boş bir saate tıkla. Birden fazla saat için fareyle sürükle; dokunmatikte tek saate dokun, sonra “Bitiş saati”ni uzat.</div></li>
-      <li><span class="step-badge step-yellow">2</span><div><b>Yaz.</b> Aktivitenin adını yaz, rengini seç ve Enter'a bas. Aynı renk ve isimdeki ardışık saatler tek bir blok olur.</div></li>
-      <li><span class="step-badge step-blue">3</span><div><b>Tamamla.</b> Bloktaki herhangi bir saate çift tıkla ya da düzenleyicide “Tamamlandı”yı seç. İlerleme anında kaydedilir.</div></li>
+      <li><span class="step-badge step-pink">1</span><div data-i18n-html="guide.step1"></div></li>
+      <li><span class="step-badge step-yellow">2</span><div data-i18n-html="guide.step2"></div></li>
+      <li><span class="step-badge step-blue">3</span><div data-i18n-html="guide.step3"></div></li>
     </ol>
-    <div class="modal-shortcuts">
-      <p><b>Klavye:</b> Yön tuşlarıyla hücreler arasında gez, <kbd>Enter</kbd> ile seç, <kbd>Boşluk</kbd> ile tamamlandı işaretle, <kbd>Esc</kbd> ile kapat.</p>
-      <p><b>Kayıt:</b> Her değişiklik önce bu cihaza otomatik yazılır. Google hesabınla giriş yaparsan haftaların buluta da eşitlenir. Paylaşımlı haftalarda değişiklikler bağlantıyı açan kişilere canlı yansır.</p>
-    </div>
+    <p class="modal-keys" data-i18n="guide.shortcuts">Oklar: gez · Enter: seç · Boşluk: tamamla · Esc: kapat</p>
     <div class="modal-actions modal-actions-split">
-      <a class="btn btn-ghost" href="./rehber.html">Ayrıntılı rehber</a>
-      <button class="btn btn-ink modal-ok" type="button" data-close-dialog="guideDialog">Anladım, tahtaya dön</button>
+      <a class="btn btn-ghost" href="./rehber.html" data-i18n="guide.full">Ayrıntılı rehber</a>
+      <button class="btn btn-ink modal-ok" type="button" data-close-dialog="guideDialog" data-i18n="guide.ok">Anladım</button>
     </div>
   </div>
 </dialog>
 
-<!-- Paylaşım daveti: giriş gerekiyor -->
+<!-- Paylaşım daveti -->
 <dialog class="modal modal-small" id="inviteDialog" aria-labelledby="inviteTitle">
   <div class="modal-card">
     <div class="modal-head">
       <div>
-        <p class="eyebrow">Paylaşımlı hafta daveti</p>
-        <h2 id="inviteTitle">Birlikte planlamak için giriş yap</h2>
+        <p class="eyebrow" data-i18n="share.invite.eyebrow">shareKit daveti</p>
+        <h2 id="inviteTitle" data-i18n="share.invite.title">Katılmak için giriş yap</h2>
       </div>
-      <button class="icon-btn icon-btn-sm" id="inviteCloseBtn" type="button" aria-label="Daveti kapat">
+      <button class="icon-btn icon-btn-sm" id="inviteCloseBtn" type="button" aria-label="Close" data-i18n-attr="aria-label:common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
-    <p class="confirm-text" id="inviteText">Bu paylaşımlı haftayı görmek ve katılmak için Google hesabınla giriş yapmalısın. Giriş yaptıktan sonra davet otomatik olarak açılacak.</p>
+    <p class="confirm-text" id="inviteText" data-i18n="share.invite.text">Bu paylaşımlı haftayı açmak için giriş yap.</p>
     <div class="modal-actions">
-      <button class="btn btn-ghost" id="inviteCancelBtn" type="button">Vazgeç</button>
+      <button class="btn btn-ghost" id="inviteCancelBtn" type="button" data-i18n="common.cancel">Vazgeç</button>
       <button class="btn btn-ink invite-signin-btn" id="inviteSignInBtn" type="button">
         <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg>
-        <span>Google ile giriş yap</span>
+        <span data-i18n="share.invite.login">Google ile giriş yap</span>
       </button>
     </div>
   </div>
@@ -388,41 +405,41 @@
   <form class="modal-card share-create-form" id="shareCreateForm" novalidate>
     <div class="modal-head">
       <div>
-        <p class="eyebrow">Yeni paylaşım</p>
-        <h2 id="shareCreateTitle">Bir hafta paylaş</h2>
+        <p class="eyebrow" data-i18n="share.create.eyebrow">Yeni paylaşım</p>
+        <h2 id="shareCreateTitle" data-i18n="share.create.title">Bir hafta paylaş</h2>
       </div>
-      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="shareCreateDialog" aria-label="Pencereyi kapat">
+      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="shareCreateDialog" aria-label="Close" data-i18n-attr="aria-label:common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
     <div class="share-form-body">
       <label class="share-form-field" for="shareWeekSelect">
-        <span class="share-form-label">Hafta</span>
+        <span class="share-form-label" data-i18n="share.create.week">Hafta</span>
         <select id="shareWeekSelect"></select>
       </label>
       <label class="share-form-field" id="shareTitleField" for="shareTitleInput" hidden>
-        <span class="share-form-label">Haftanın adı</span>
-        <input id="shareTitleInput" type="text" maxlength="60" placeholder="Örn. Genel Hafta" autocomplete="off" />
-        <small class="share-form-help">Tarihsiz, boş başlayan genel bir düzen.</small>
+        <span class="share-form-label" data-i18n="share.create.name">Haftanın adı</span>
+        <input id="shareTitleInput" type="text" maxlength="60" placeholder="Örn. Genel Hafta" autocomplete="off" data-i18n-attr="placeholder:share.create.namePlaceholder" />
+        <small class="share-form-help" data-i18n="share.create.nameHelp">Tarihsiz, boş başlar.</small>
       </label>
       <fieldset class="share-form-perm">
-        <legend class="share-form-label">Bağlantıyı açanlar</legend>
+        <legend class="share-form-label" data-i18n="share.create.access">Bağlantıyı açanlar</legend>
         <div class="share-form-perm-opts">
           <label class="share-choice">
             <input type="radio" name="sharePermission" value="viewer" />
-            <span class="share-choice-body"><svg aria-hidden="true"><use href="#i-eye"></use></svg><b>Görüntüleme</b><small>Yalnızca görür</small></span>
+            <span class="share-choice-body"><svg aria-hidden="true"><use href="#i-eye"></use></svg><b data-i18n="share.create.viewer">Görüntüleme</b><small data-i18n="share.create.viewerSub">Yalnızca görür</small></span>
           </label>
           <label class="share-choice">
             <input type="radio" name="sharePermission" value="editor" checked />
-            <span class="share-choice-body"><svg aria-hidden="true"><use href="#i-pencil"></use></svg><b>Düzenleme</b><small>Birlikte değiştirir</small></span>
+            <span class="share-choice-body"><svg aria-hidden="true"><use href="#i-pencil"></use></svg><b data-i18n="share.create.editor">Düzenleme</b><small data-i18n="share.create.editorSub">Birlikte değiştirir</small></span>
           </label>
         </div>
       </fieldset>
-      <p class="share-form-note" id="shareCreateNote">Seçilen haftanın bir kopyası paylaşılır; Hafta Tahtam’daki kişisel planın ayrı kalır.</p>
+      <p class="share-form-note" id="shareCreateNote"></p>
     </div>
     <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" data-close-dialog="shareCreateDialog">Vazgeç</button>
-      <button class="btn btn-ink" id="shareCreateSubmit" type="submit">Bağlantı oluştur</button>
+      <button class="btn btn-ghost" type="button" data-close-dialog="shareCreateDialog" data-i18n="common.cancel">Vazgeç</button>
+      <button class="btn btn-ink" id="shareCreateSubmit" type="submit" data-i18n="share.create.submit">Bağlantı oluştur</button>
     </div>
   </form>
 </dialog>
@@ -433,21 +450,21 @@
     <div class="modal-head">
       <div>
         <p class="eyebrow" id="confirmEyebrow">Emin misin?</p>
-        <h2 id="confirmTitle">Bu haftayı temizle</h2>
+        <h2 id="confirmTitle">—</h2>
       </div>
-      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="confirmDialog" aria-label="Vazgeç">
+      <button class="icon-btn icon-btn-sm" type="button" data-close-dialog="confirmDialog" aria-label="Cancel" data-i18n-attr="aria-label:common.cancel">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
-    <p class="confirm-text" id="confirmText">Bu haftadaki tüm aktiviteler ve ilerleme silinecek. Bu işlem geri alınamaz.</p>
+    <p class="confirm-text" id="confirmText"></p>
     <div class="modal-actions">
-      <button class="btn btn-ghost" type="button" data-close-dialog="confirmDialog">Vazgeç</button>
-      <button class="btn btn-danger" id="confirmClearBtn" type="button">Haftayı temizle</button>
+      <button class="btn btn-ghost" type="button" data-close-dialog="confirmDialog" data-i18n="common.cancel">Vazgeç</button>
+      <button class="btn btn-danger" id="confirmClearBtn" type="button">—</button>
     </div>
   </div>
 </dialog>
 
-<!-- Bitiş saati menüsü: düzenleyicinin kırpmaması için doğrudan sayfaya bağlanır -->
+<!-- Bitiş saati menüsü -->
 <ul class="end-menu" id="endMenu" role="listbox" aria-labelledby="endLabel" tabindex="-1" hidden></ul>
 
 <input type="file" id="importFile" accept="application/json,.json" hidden />

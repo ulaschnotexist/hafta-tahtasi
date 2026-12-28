@@ -5,9 +5,10 @@ import '@fontsource/space-mono/latin-ext-400.css';
 import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-ext-700.css';
 import '@fontsource/space-mono/latin-700.css';
+import { applyI18n } from './i18n';
 import './landing.css';
 
-// Paylaşım bağlantıları ana sayfaya düşerse doğrudan Paylaşımlı Haftalar sayfasına taşı.
+// Paylaşım bağlantıları ana sayfaya düşerse doğrudan shareKit sayfasına taşı.
 const incomingShare = new URLSearchParams(window.location.search).get('share');
 if (incomingShare) {
   const target = new URL('paylasim.html', window.location.href);
@@ -17,6 +18,8 @@ if (incomingShare) {
   window.location.replace(target.href);
 }
 
+applyI18n(document);
+
 const toggle = document.getElementById('landingNavToggle') as HTMLButtonElement | null;
 const mobileNav = document.getElementById('landingMobileNav') as HTMLElement | null;
 const header = document.querySelector<HTMLElement>('.site-head');
@@ -25,7 +28,6 @@ function setNavOpen(open: boolean): void {
   if (!toggle || !mobileNav) return;
   mobileNav.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.setAttribute('aria-label', open ? 'Menüyü kapat' : 'Menüyü aç');
 }
 
 if (toggle && mobileNav) {
@@ -54,7 +56,6 @@ if (toggle && mobileNav) {
     if (window.innerWidth > 900 && !mobileNav.hidden) setNavOpen(false);
   });
 
-  // Sayfa yüklenirken menü kapalı kalsın (geri tuşuyla dönüşte tarayıcı durumu korumasın).
   setNavOpen(false);
 }
 

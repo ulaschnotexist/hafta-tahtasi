@@ -62,6 +62,7 @@ export interface CloudCell {
   title: string;
   cat: string;
   done: boolean;
+  note?: string;
 }
 
 export interface CloudWeekPayload {

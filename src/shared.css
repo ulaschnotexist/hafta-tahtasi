@@ -166,6 +166,100 @@ body[data-page] .site-footer {
   max-width: 560px;
 }
 
+/* ---------- Dil seçici, hesap ve menü bağlantıları ---------- */
+
+.lang-switch {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--paper-light);
+}
+
+.lang-switch button {
+  min-width: 30px;
+  padding: 5px 6px;
+  border: 0;
+  border-right: 1px solid var(--rule-strong);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.lang-switch button:last-child {
+  border-right: 0;
+}
+
+.lang-switch button:hover {
+  background: var(--paper-deep);
+}
+
+.lang-switch button.is-active {
+  background: var(--ink);
+  color: var(--paper-light);
+}
+
+.topbar-lang {
+  margin-right: 2px;
+}
+
+.menu-lang {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+}
+
+.menu-lang-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.menu-item {
+  text-decoration: none;
+}
+
+.account-action {
+  text-decoration: none;
+}
+
+.app-footer .footer-main {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.app-footer .footer-links {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.app-footer .footer-main {
+  padding-top: 30px;
+  padding-bottom: 24px;
+}
+
+.app-footer .footer-logo {
+  font-size: 22px;
+}
+
+.app-footer .footer-tag {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
 /* ==========================================================================
    Paylaşımlı Haftalar — sade hub, kartlar ve detay
    ========================================================================== */
@@ -1254,7 +1348,26 @@ body[data-page] .site-footer {
   }
 }
 
+@media (max-width: 760px) {
+  .app-footer .footer-main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .app-footer .footer-links {
+    grid-column: auto;
+  }
+}
+
 @media (max-width: 620px) {
+  .topbar-lang {
+    display: none;
+  }
+
+  .menu-lang {
+    display: flex;
+  }
+
   .pagenav-inner {
     gap: 4px;
     padding: 7px 0;

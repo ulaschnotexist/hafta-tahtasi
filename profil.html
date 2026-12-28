@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#F3EEE3" />
+    <meta name="description" content="weekKit profile." />
+    <title data-i18n="title.profile">Profil — weekKit</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  </head>
+  <body data-page="profile" class="landing-body">
+    <a class="skip-link" href="#main" data-i18n="a11y.skip">İçeriğe geç</a>
+
+    <header class="site-head" id="top">
+      <div class="landing-wrap site-head-inner">
+        <a class="landing-brand" href="./index.html" aria-label="weekKit" data-i18n-attr="aria-label:brand.home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="brand-name">weekKit<span>.</span></span>
+        </a>
+        <nav class="site-nav" aria-label="Main" data-i18n-attr="aria-label:nav.label">
+          <a href="./planla.html" data-i18n="nav.weekkit">weekKit</a>
+          <a href="./paylasim.html" data-i18n="nav.sharekit">shareKit</a>
+          <a href="./rehber.html" data-i18n="nav.guide">Rehber</a>
+        </nav>
+        <div class="site-head-actions">
+          <div class="lang-switch site-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+            <button type="button" data-lang="tr">TR</button>
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="de">DE</button>
+          </div>
+          <a class="site-login-link" href="./planla.html?login=1" data-i18n="home.login">Giriş yap</a>
+          <a class="btn btn-ink btn-sm site-cta" href="./planla.html" data-i18n="home.cta.primary">weekKit’i aç</a>
+          <button class="landing-nav-toggle" id="landingNavToggle" type="button" aria-expanded="false" aria-controls="landingMobileNav" aria-label="Menu" data-i18n-attr="aria-label:menu.button">
+            <span class="landing-nav-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+        </div>
+      </div>
+      <nav class="landing-mobile-nav" id="landingMobileNav" hidden>
+        <a href="./planla.html"><b data-i18n="nav.weekkit">weekKit</b><span data-i18n="home.card.weekkit">Haftalık planlayıcı</span></a>
+        <a href="./paylasim.html"><b data-i18n="nav.sharekit">shareKit</b><span data-i18n="home.card.sharekit">Birlikte planla</span></a>
+        <a href="./rehber.html"><b data-i18n="nav.guide">Rehber</b><span data-i18n="home.card.guide">İpuçları ve kısayollar</span></a>
+        <div class="landing-mobile-actions">
+          <a class="btn btn-ink" href="./planla.html" data-i18n="home.cta.primary">weekKit’i aç</a>
+          <a class="btn btn-ghost" href="./planla.html?login=1" data-i18n="home.login">Giriş yap</a>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" class="profile-main">
+      <div class="landing-wrap profile-wrap">
+        <header class="profile-head">
+          <p class="landing-eyebrow" data-i18n="profile.eyebrow">Hesap</p>
+          <h1 data-i18n="profile.h1">Profil</h1>
+        </header>
+
+        <section class="profile-card" aria-label="Profil" data-i18n-attr="aria-label:profile.h1">
+          <div class="profile-preview">
+            <div class="profile-avatar" id="profileAvatar" aria-hidden="true"></div>
+            <div class="profile-preview-text">
+              <b id="profilePreviewName">—</b>
+              <small id="profilePreviewSub">—</small>
+            </div>
+          </div>
+
+          <form class="profile-form" id="profileForm" novalidate autocomplete="off">
+            <label class="profile-field" for="profileName">
+              <span class="profile-label" data-i18n="profile.name">Görünen ad</span>
+              <input id="profileName" name="name" type="text" maxlength="40" placeholder="Adın" autocomplete="name" data-i18n-attr="placeholder:profile.namePlaceholder" />
+            </label>
+
+            <div class="profile-field">
+              <span class="profile-label" data-i18n="profile.photo">Profil fotoğrafı</span>
+              <div class="profile-photo-row">
+                <div class="profile-colors" id="profileColors" role="group" aria-label="Avatar colour" data-i18n-attr="aria-label:profile.colorsAria"></div>
+                <label class="btn btn-ghost btn-sm profile-upload">
+                  <input type="file" id="profilePhotoInput" accept="image/*" hidden />
+                  <span data-i18n="profile.upload">Fotoğraf yükle</span>
+                </label>
+                <button type="button" class="profile-remove-btn" id="profilePhotoRemove" hidden data-i18n="profile.removePhoto">Fotoğrafı kaldır</button>
+              </div>
+            </div>
+
+            <div class="profile-actions">
+              <button class="btn btn-ink" id="profileSave" type="submit" data-i18n="profile.save">Profili kaydet</button>
+              <span class="profile-status" id="profileStatus" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+
+          <div class="profile-account" id="profileAccount"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-foot">
+      <div class="landing-wrap site-foot-top">
+        <div class="site-foot-brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div>
+            <p class="site-foot-logo">weekKit<span>.</span></p>
+            <p class="site-foot-tag" data-i18n="footer.tagline">Haftalık planlayıcı</p>
+          </div>
+        </div>
+        <nav class="site-foot-links" aria-label="Footer" data-i18n-attr="aria-label:nav.label">
+          <a href="./planla.html" data-i18n="nav.weekkit">weekKit</a>
+          <a href="./paylasim.html" data-i18n="nav.sharekit">shareKit</a>
+          <a href="./rehber.html" data-i18n="nav.guide">Rehber</a>
+          <a href="./profil.html" aria-current="page" data-i18n="menu.profile">Profil</a>
+        </nav>
+      </div>
+      <div class="landing-wrap site-foot-bottom">
+        <span>© <span id="year">2026</span> weekKit</span>
+        <span data-i18n="footer.version">weekKit · v2.0</span>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/profile.ts"></script>
+  </body>
+</html>

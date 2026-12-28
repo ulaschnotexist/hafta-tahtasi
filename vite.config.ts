@@ -16,6 +16,7 @@ export default defineConfig({
         planner: page('planla.html'),
         shared: page('paylasim.html'),
         guide: page('rehber.html'),
+        profile: page('profil.html'),
       },
     },
   },

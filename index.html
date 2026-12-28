@@ -4,272 +4,83 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#F3EEE3" />
-    <meta
-      name="description"
-      content="Hafta Tahtası: haftanı saat saat planla, tamamladıkça işaretle. Ücretsiz, otomatik kaydedilir; istersen sevdiklerinle aynı haftayı canlı paylaş."
-    />
-    <title>Hafta Tahtası — Haftanı bir bakışta gör</title>
+    <meta name="description" content="weekKit: plan your week hour by hour." data-i18n-attr="content:meta.home" />
+    <title data-i18n="title.home">weekKit — Haftalık planlayıcı</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   </head>
   <body data-page="home" class="landing-body">
-    <a class="skip-link" href="#main">İçeriğe geç</a>
+    <a class="skip-link" href="#main" data-i18n="a11y.skip">İçeriğe geç</a>
 
     <header class="site-head" id="top">
       <div class="landing-wrap site-head-inner">
-        <a class="landing-brand" href="./index.html" aria-label="Hafta Tahtası ana sayfa">
+        <a class="landing-brand" href="./index.html" aria-label="weekKit" data-i18n-attr="aria-label:brand.home">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
-          <span class="brand-name">hafta tahtası<span>.</span></span>
+          <span class="brand-name">weekKit<span>.</span></span>
         </a>
 
-        <nav class="site-nav" aria-label="Ana gezinme">
-          <a href="./planla.html">Hafta Tahtam</a>
-          <a href="./paylasim.html">Paylaşımlı Haftalar</a>
-          <a href="./rehber.html">Nasıl çalışır?</a>
+        <nav class="site-nav" aria-label="Main" data-i18n-attr="aria-label:nav.label">
+          <a href="./planla.html" data-i18n="nav.weekkit">weekKit</a>
+          <a href="./paylasim.html" data-i18n="nav.sharekit">shareKit</a>
+          <a href="./rehber.html" data-i18n="nav.guide">Rehber</a>
         </nav>
 
         <div class="site-head-actions">
-          <a class="btn btn-ink btn-sm" href="./planla.html">Planlamaya başla</a>
-          <button class="landing-nav-toggle" id="landingNavToggle" type="button" aria-expanded="false" aria-controls="landingMobileNav" aria-label="Menüyü aç">
+          <div class="lang-switch site-lang" role="group" aria-label="Language" data-i18n-attr="aria-label:lang.label">
+            <button type="button" data-lang="tr">TR</button>
+            <button type="button" data-lang="en">EN</button>
+            <button type="button" data-lang="de">DE</button>
+          </div>
+          <a class="site-login-link" href="./planla.html?login=1" data-i18n="home.login">Giriş yap</a>
+          <a class="btn btn-ink btn-sm site-cta" href="./planla.html" data-i18n="home.cta.primary">weekKit’i aç</a>
+          <button class="landing-nav-toggle" id="landingNavToggle" type="button" aria-expanded="false" aria-controls="landingMobileNav" aria-label="Menu" data-i18n-attr="aria-label:menu.button">
             <span class="landing-nav-lines" aria-hidden="true"><i></i><i></i><i></i></span>
           </button>
         </div>
       </div>
-      <nav class="landing-mobile-nav" id="landingMobileNav" aria-label="Mobil gezinme" hidden>
-        <a href="./planla.html"><b>Hafta Tahtam</b><span>Haftalık plan tahtanı aç</span></a>
-        <a href="./paylasim.html"><b>Paylaşımlı Haftalar</b><span>Birlikte planladığınız haftalar</span></a>
-        <a href="./rehber.html"><b>Nasıl çalışır?</b><span>Kısa rehber ve sık sorulanlar</span></a>
-        <a href="./index.html" aria-current="page"><b>Ana sayfa</b><span>Hafta Tahtası nedir?</span></a>
+      <nav class="landing-mobile-nav" id="landingMobileNav" aria-label="Mobile" hidden>
+        <a href="./planla.html"><b data-i18n="nav.weekkit">weekKit</b><span data-i18n="home.card.weekkit">Haftalık planlayıcı</span></a>
+        <a href="./paylasim.html"><b data-i18n="nav.sharekit">shareKit</b><span data-i18n="home.card.sharekit">Birlikte planla</span></a>
+        <a href="./rehber.html"><b data-i18n="nav.guide">Rehber</b><span data-i18n="home.card.guide">İpuçları ve kısayollar</span></a>
+        <div class="landing-mobile-actions">
+          <a class="btn btn-ink" href="./planla.html" data-i18n="home.cta.primary">weekKit’i aç</a>
+          <a class="btn btn-ghost" href="./planla.html?login=1" data-i18n="home.login">Giriş yap</a>
+        </div>
       </nav>
     </header>
 
     <main id="main">
-      <!-- Hero -->
-      <section class="hero" aria-labelledby="heroTitle">
-        <div class="landing-wrap hero-grid">
+      <section class="hero hero-home" aria-labelledby="heroTitle">
+        <div class="landing-wrap home-grid">
           <div class="hero-copy">
-            <p class="hero-kicker"><span class="tag">Ücretsiz haftalık plan</span><span class="hero-kicker-note">giriş yapmak zorunlu değil</span></p>
-            <h1 id="heroTitle">Haftanı bir bakışta gör.<br /><span class="marker">Saat saat planla.</span></h1>
-            <p class="hero-lead">
-              Pazartesiden pazara tüm saatlerin tek bir tahtada. Ne yapacağını yaz, tamamladıkça işaretle; istersen aynı haftayı bir arkadaşınla canlı canlı doldurun.
-            </p>
+            <p class="hero-kicker"><span class="tag" data-i18n="home.kicker">Haftalık planlayıcı</span></p>
+            <h1 id="heroTitle"><span data-i18n="home.h1.line1">Haftanı planla.</span><br /><span class="marker" data-i18n="home.h1.line2">Saat saat.</span></h1>
+            <p class="hero-lead" data-i18n="home.lead">Sade bir haftalık tahta. İstersen shareKit ile birlikte doldur.</p>
             <div class="hero-actions">
               <a class="btn btn-ink btn-lg" href="./planla.html">
-                Haftanı planla
+                <span data-i18n="home.cta.primary">weekKit’i aç</span>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </a>
-              <a class="btn btn-ghost btn-lg" href="./paylasim.html">Birlikte planla</a>
-            </div>
-            <ul class="hero-trust" aria-label="Öne çıkanlar">
-              <li><span aria-hidden="true">✓</span> Kayıt otomatik</li>
-              <li><span aria-hidden="true">✓</span> Google ile bulutta</li>
-              <li><span aria-hidden="true">✓</span> Telefonda da rahat</li>
-            </ul>
-          </div>
-
-          <div class="hero-visual" aria-hidden="true">
-            <div class="hero-spark hero-spark-a">
-              <svg viewBox="0 0 24 24"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor" /></svg>
-            </div>
-            <div class="hero-board">
-              <div class="hb-head">
-                <div>
-                  <span class="hb-eyebrow">Bu hafta</span>
-                  <b>53. Hafta</b>
-                </div>
-                <span class="hb-range">28 Ara – 3 Oca</span>
-              </div>
-              <div class="hb-week">
-                <div class="hb-day d-pink">
-                  <span class="hb-day-name">Pzt</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-blue h2" style="--h: 2">Derin çalışma</i>
-                    <i class="hb-block b-orange h2" style="--h: 2">Toplantı</i>
-                  </span>
-                </div>
-                <div class="hb-day d-yellow">
-                  <span class="hb-day-name">Sal</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-green h1" style="--h: 1">Spor</i>
-                    <i class="hb-block b-yellow h2 is-done" style="--h: 2">Rapor</i>
-                  </span>
-                </div>
-                <div class="hb-day d-orange">
-                  <span class="hb-day-name">Çar</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-blue h3" style="--h: 3">Derin çalışma</i>
-                    <i class="hb-block b-lilac h1" style="--h: 1">Mola</i>
-                  </span>
-                </div>
-                <div class="hb-day d-blue">
-                  <span class="hb-day-name">Per</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-orange h2" style="--h: 2">Toplantı</i>
-                    <i class="hb-block b-pink h2 is-done" style="--h: 2">Kitap</i>
-                  </span>
-                </div>
-                <div class="hb-day d-green">
-                  <span class="hb-day-name">Cum</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-green h2 is-done" style="--h: 2">Spor</i>
-                    <i class="hb-block b-yellow h1" style="--h: 1">Arkadaşlar</i>
-                  </span>
-                </div>
-                <div class="hb-day d-ink">
-                  <span class="hb-day-name">Cmt</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-pink h2" style="--h: 2">Kahvaltı</i>
-                  </span>
-                </div>
-                <div class="hb-day d-sand">
-                  <span class="hb-day-name">Paz</span>
-                  <span class="hb-col">
-                    <i class="hb-block b-lilac h3" style="--h: 3">Haftayı planla</i>
-                  </span>
-                </div>
-              </div>
-              <div class="hb-foot">
-                <span><b>9</b> saat planlandı</span>
-                <span class="hb-progress"><i></i></span>
-                <span><b>4</b> tamamlandı</span>
-              </div>
-            </div>
-
-            <div class="hero-sticker sticker-share">
-              <span class="sticker-avatars"><i>A</i><i>S</i></span>
-              <span><b>Birlikte planlanıyor</b><small>Canlı paylaşım açık</small></span>
-            </div>
-            <div class="hero-sticker sticker-check">
-              <span class="sticker-check-dot">✓</span>
-              <span><b>Bugün 2 saat tamam</b><small>Kalan 3 saat</small></span>
+              <a class="btn btn-ghost btn-lg" href="./paylasim.html" data-i18n="home.cta.secondary">shareKit’e git</a>
             </div>
           </div>
-        </div>
-      </section>
 
-      <!-- Üç adım -->
-      <section class="steps" aria-labelledby="stepsTitle">
-        <div class="landing-wrap">
-          <div class="landing-sec-head">
-            <div>
-              <p class="landing-eyebrow">Üç adım</p>
-              <h2 id="stepsTitle">Haftayı doldurmak bu kadar basit.</h2>
-            </div>
-            <p class="landing-sec-note">Kural yok, karmaşa yok. Sadece saatler ve niyetin.</p>
-          </div>
-
-          <ol class="steps-grid">
-            <li class="step-card step-pink">
-              <span class="step-num">1</span>
-              <div class="step-visual step-visual-slots" aria-hidden="true">
-                <i></i><i></i><i class="is-on"></i><i class="is-on"></i><i></i><i></i>
-              </div>
-              <h3>Saatini seç</h3>
-              <p>Bir saate tıkla ya da birkaç saati sürükleyip boya. İstediğin aralığı tek hamlede seçersin.</p>
-            </li>
-            <li class="step-card step-yellow">
-              <span class="step-num">2</span>
-              <div class="step-visual step-visual-input" aria-hidden="true">
-                <span>Derin çalışma</span><b>Yerleştir</b>
-              </div>
-              <h3>Ne yapacağını yaz</h3>
-              <p>Kısa bir isim ver, rengini seç. Aynı renkteki ardışık saatler tek bir blok olur.</p>
-            </li>
-            <li class="step-card step-blue">
-              <span class="step-num">3</span>
-              <div class="step-visual step-visual-done" aria-hidden="true">
-                <span class="sv-block">Spor</span>
-                <span class="sv-check">✓</span>
-              </div>
-              <h3>Tamamladıkça işaretle</h3>
-              <p>Çift tıkla ya da “Tamamlandı”ya bas. İlerleme çubuğu ve günlük özet anında güncellenir.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <!-- Paylaşımlı haftalar -->
-      <section class="together" aria-labelledby="togetherTitle">
-        <div class="landing-wrap together-grid">
-          <div class="together-copy">
-            <p class="landing-eyebrow landing-eyebrow-light">Paylaşımlı Haftalar</p>
-            <h2 id="togetherTitle">Aynı haftayı iki kişi, tek tahta.</h2>
-            <p class="together-lead">Haftanın bağlantısını gönder; açan kişi aynı tahtayı canlı görsün. İstersen yalnızca göster, istersen birlikte doldurun. Tarih seçmeden, adını koyduğun genel bir hafta düzeni de paylaşabilirsin.</p>
-            <ul class="together-list">
-              <li><span aria-hidden="true">1</span><div><b>İzni sen seç.</b> Bağlantıyı açanlar yalnızca görüntülesin ya da düzenleyebilsin.</div></li>
-              <li><span aria-hidden="true">2</span><div><b>Değişiklikler anında gelsin.</b> Senin eklediğin bir saat karşı tarafta hemen görünür.</div></li>
-              <li><span aria-hidden="true">3</span><div><b>Kontrol sende kalsın.</b> Bağlantıyı kapat, kişilerin iznini değiştir ya da paylaşımı kaldır. Paylaşımlı hafta, Hafta Tahtam’daki kişisel planından ayrıdır.</div></li>
-            </ul>
-            <a class="btn btn-paper btn-lg" href="./paylasim.html">
-              Paylaşımlı haftalara git
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <nav class="home-links" aria-label="Main links" data-i18n-attr="aria-label:home.navAria">
+            <a class="home-link home-link-pink" href="./planla.html">
+              <span class="home-link-icon" aria-hidden="true"><svg><use href="#i-grid"></use></svg></span>
+              <span class="home-link-text"><b>weekKit</b><small data-i18n="home.card.weekkit">Haftalık planlayıcı</small></span>
+              <span class="home-link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
             </a>
-          </div>
-
-          <div class="together-visual" aria-hidden="true">
-            <div class="tv-link">
-              <span class="tv-link-dot"></span>
-              <span class="tv-link-url">hafta-tahtasi / paylasim.html?share=…</span>
-              <span class="tv-link-copy">Kopyala</span>
-            </div>
-            <div class="tv-card tv-card-a">
-              <div class="tv-person">
-                <span class="tv-avatar tone-pink">A</span>
-                <div><b>Ayşe</b><small>Düzenleyebilir</small></div>
-                <span class="tv-live"><i></i>Canlı</span>
-              </div>
-              <div class="tv-mini-week">
-                <span class="tv-col"><i class="b-blue" style="--h: 2"></i><i class="b-orange" style="--h: 1"></i></span>
-                <span class="tv-col"><i class="b-green" style="--h: 3"></i></span>
-                <span class="tv-col"><i class="b-yellow" style="--h: 2"></i><i class="b-pink" style="--h: 2"></i></span>
-                <span class="tv-col"><i class="b-lilac" style="--h: 2"></i></span>
-                <span class="tv-col"><i class="b-green" style="--h: 1"></i><i class="b-blue" style="--h: 2"></i></span>
-              </div>
-            </div>
-            <div class="tv-card tv-card-b">
-              <div class="tv-person">
-                <span class="tv-avatar tone-yellow">S</span>
-                <div><b>Sen</b><small>Sahipsin</small></div>
-                <span class="tv-badge">Görüntüleme / Düzenleme</span>
-              </div>
-              <div class="tv-note">
-                <span class="tv-check">✓</span>
-                <span><b>“Cuma 18:00” Ayşe tarafından eklendi</b><small>Az önce · canlı yansıdı</small></span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Sade değerler -->
-      <section class="calm" aria-label="Neden hafif hissettiriyor">
-        <div class="landing-wrap calm-grid">
-          <div class="calm-item">
-            <span class="calm-dot dot-green" aria-hidden="true"></span>
-            <h3>Kayıt derdi yok</h3>
-            <p>Her değişiklik anında kaydedilir. “Kaydettim mi?” diye düşünmezsin.</p>
-          </div>
-          <div class="calm-item">
-            <span class="calm-dot dot-blue" aria-hidden="true"></span>
-            <h3>Telefonda tek elle</h3>
-            <p>Gün görünümü ve büyük dokunma alanlarıyla yolda da rahatça planlarsın.</p>
-          </div>
-          <div class="calm-item">
-            <span class="calm-dot dot-pink" aria-hidden="true"></span>
-            <h3>Verin sende kalır</h3>
-            <p>İstediğin an JSON yedeği al. Paylaşmadığın hiçbir haftayı kimse göremez.</p>
-          </div>
-        </div>
-      </section>
-
-      <!-- Son çağrı -->
-      <section class="final-cta" aria-labelledby="finalTitle">
-        <div class="landing-wrap final-inner">
-          <h2 id="finalTitle">Boş bir hafta,<br />iyi bir başlangıç.</h2>
-          <p>İlk saati yerleştirmek için doğru an bu. Üstelik ücretsiz.</p>
-          <div class="final-actions">
-            <a class="btn btn-ink btn-lg" href="./planla.html">Haftanı planla</a>
-            <a class="btn btn-ghost btn-lg" href="./rehber.html">Önce nasıl çalıştığını gör</a>
-          </div>
+            <a class="home-link home-link-green" href="./paylasim.html">
+              <span class="home-link-icon" aria-hidden="true"><svg><use href="#i-users"></use></svg></span>
+              <span class="home-link-text"><b>shareKit</b><small data-i18n="home.card.sharekit">Birlikte planla</small></span>
+              <span class="home-link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            </a>
+            <a class="home-link home-link-blue" href="./rehber.html">
+              <span class="home-link-icon" aria-hidden="true"><svg><use href="#i-help"></use></svg></span>
+              <span class="home-link-text"><b data-i18n="nav.guide">Rehber</b><small data-i18n="home.card.guide">İpuçları ve kısayollar</small></span>
+              <span class="home-link-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+            </a>
+          </nav>
         </div>
       </section>
     </main>
@@ -279,22 +90,29 @@
         <div class="site-foot-brand">
           <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <div>
-            <p class="site-foot-logo">hafta tahtası<span>.</span></p>
-            <p class="site-foot-tag">Yedi gün, on sekiz saat, tek tahta.</p>
+            <p class="site-foot-logo">weekKit<span>.</span></p>
+            <p class="site-foot-tag" data-i18n="footer.tagline">Haftalık planlayıcı</p>
           </div>
         </div>
-        <nav class="site-foot-links" aria-label="Altbilgi bağlantıları">
-          <a href="./planla.html">Hafta Tahtam</a>
-          <a href="./paylasim.html">Paylaşımlı Haftalar</a>
-          <a href="./rehber.html">Nasıl çalışır?</a>
-          <a href="./index.html">Ana sayfa</a>
+        <nav class="site-foot-links" aria-label="Footer" data-i18n-attr="aria-label:nav.label">
+          <a href="./planla.html" data-i18n="nav.weekkit">weekKit</a>
+          <a href="./paylasim.html" data-i18n="nav.sharekit">shareKit</a>
+          <a href="./rehber.html" data-i18n="nav.guide">Rehber</a>
+          <a href="./profil.html" data-i18n="menu.profile">Profil</a>
         </nav>
       </div>
       <div class="landing-wrap site-foot-bottom">
-        <span>© <span id="year">2026</span> Hafta Tahtası · Sürüm 2.0</span>
-        <span>06:00'dan 24:00'e, haftanın yedi günü.</span>
+        <span>© <span id="year">2026</span> weekKit</span>
+        <span data-i18n="footer.version">weekKit · v2.0</span>
       </div>
     </footer>
+
+    <!-- Gizli ikon kütüphanesi -->
+    <svg class="sprite" aria-hidden="true" width="0" height="0" focusable="false">
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M3.5 9.5h17M9 9.5v10M15 9.5v10" fill="none" stroke="currentColor" stroke-width="1.8" /></symbol>
+      <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="2" /><path d="M2.8 19.2c.5-3.2 2.9-5 6.2-5s5.7 1.8 6.2 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><path d="M15.4 5.8a3.1 3.1 0 0 1 0 5.5M17.6 14.4c2 .6 3.3 2.2 3.6 4.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></symbol>
+      <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.1" /><path d="M9.4 9.4a2.7 2.7 0 1 1 4.4 2.1c-.9.7-1.8 1.2-1.8 2.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" /><circle cx="12" cy="17.2" r="1.25" fill="currentColor" /></symbol>
+    </svg>
 
     <script type="module" src="/src/landing.ts"></script>
   </body>

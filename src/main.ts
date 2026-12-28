@@ -15,6 +15,8 @@ import type {
   SharedMember,
 } from './cloud';
 import appShellHtml from './app-shell.html?raw';
+import { applyI18n, getLang, getLocale, localeData, t } from './i18n';
+import { applyLocalProfile } from './user-profile';
 import './style.css';
 import './shared.css';
 
@@ -23,6 +25,7 @@ import './shared.css';
 /* ------------------------------------------------------------------ */
 
 const IS_SHARED_PAGE = document.body.dataset.page === 'shared';
+const loginRequested = !IS_SHARED_PAGE && new URLSearchParams(window.location.search).get('login') === '1';
 const incomingShareParam = new URLSearchParams(window.location.search).get('share');
 if (!IS_SHARED_PAGE && incomingShareParam) {
   // Eski/yanlış adrese gelen paylaşım bağlantılarını paylaşım sayfasına taşı.
@@ -34,55 +37,37 @@ if (!IS_SHARED_PAGE && incomingShareParam) {
 }
 const appRoot = document.getElementById('appRoot');
 if (appRoot) appRoot.innerHTML = appShellHtml;
+applyI18n(document);
 
 /* ------------------------------------------------------------------ */
 /* Sabitler                                                            */
 /* ------------------------------------------------------------------ */
 
-const DAYS = [
-  { short: 'PZT', name: 'Pazartesi' },
-  { short: 'SAL', name: 'Salı' },
-  { short: 'ÇAR', name: 'Çarşamba' },
-  { short: 'PER', name: 'Perşembe' },
-  { short: 'CUM', name: 'Cuma' },
-  { short: 'CMT', name: 'Cumartesi' },
-  { short: 'PAZ', name: 'Pazar' },
-] as const;
+const CATEGORY_IDS = ['is', 'odak', 'spor', 'kisisel', 'sosyal', 'dinlenme'] as const;
+type CategoryId = (typeof CATEGORY_IDS)[number];
 
-const MONTHS = [
-  'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
-  'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık',
-] as const;
+interface CategoryInfo {
+  id: CategoryId;
+  name: string;
+}
 
-const MONTHS_SHORT = [
-  'Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz',
-  'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara',
-] as const;
+let DAYS: { short: string; name: string }[] = [];
+let MONTHS: string[] = [];
+let MONTHS_SHORT: string[] = [];
+let CATEGORIES: CategoryInfo[] = [];
+let CATEGORY_BY_ID: Record<CategoryId, CategoryInfo> = {} as Record<CategoryId, CategoryInfo>;
+let SUGGESTIONS: { title: string; cat: CategoryId }[] = [];
 
-const CATEGORIES = [
-  { id: 'is', name: 'İş' },
-  { id: 'odak', name: 'Odak' },
-  { id: 'spor', name: 'Spor' },
-  { id: 'kisisel', name: 'Kişisel' },
-  { id: 'sosyal', name: 'Sosyal' },
-  { id: 'dinlenme', name: 'Dinlenme' },
-] as const;
-
-type CategoryId = (typeof CATEGORIES)[number]['id'];
-
-const CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c])) as Record<
-  CategoryId,
-  (typeof CATEGORIES)[number]
->;
-
-const SUGGESTIONS: { title: string; cat: CategoryId }[] = [
-  { title: 'Derin çalışma', cat: 'odak' },
-  { title: 'Toplantı', cat: 'is' },
-  { title: 'Spor', cat: 'spor' },
-  { title: 'Kitap oku', cat: 'kisisel' },
-  { title: 'Arkadaşlarla buluş', cat: 'sosyal' },
-  { title: 'Kahve molası', cat: 'dinlenme' },
-];
+function refreshLocaleData(): void {
+  const data = localeData();
+  DAYS = data.days.map((day) => ({ ...day }));
+  MONTHS = [...data.months];
+  MONTHS_SHORT = [...data.monthsShort];
+  CATEGORIES = CATEGORY_IDS.map((id) => ({ id, name: t(`cat.${id}`) }));
+  CATEGORY_BY_ID = Object.fromEntries(CATEGORIES.map((c) => [c.id, c])) as Record<CategoryId, CategoryInfo>;
+  SUGGESTIONS = data.suggestions.map((item) => ({ title: item.title, cat: item.cat as CategoryId }));
+}
+refreshLocaleData();
 
 const SLOT_COUNT = 18; // 06:00 – 24:00
 const FIRST_HOUR = 6;
@@ -97,6 +82,13 @@ interface Cell {
   title: string;
   cat: CategoryId;
   done: boolean;
+  note?: string;
+}
+
+interface Draft {
+  title: string;
+  cat: CategoryId;
+  note: string;
 }
 
 interface WeekData {
@@ -170,6 +162,10 @@ function isoWeekNumber(date: Date): number {
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
 }
 
+function weekLabel(n: number): string {
+  return t('week.label', { n });
+}
+
 function formatWeekRange(monday: Date): string {
   const sunday = addDays(monday, 6);
   const d1 = monday.getDate();
@@ -178,7 +174,14 @@ function formatWeekRange(monday: Date): string {
   const m2 = MONTHS[sunday.getMonth()];
   const y1 = monday.getFullYear();
   const y2 = sunday.getFullYear();
-  if (y1 === y2 && monday.getMonth() === sunday.getMonth()) return `${d1}–${d2} ${m1} ${y1}`;
+  const sameMonth = y1 === y2 && monday.getMonth() === sunday.getMonth();
+
+  if (getLang() === 'de') {
+    if (sameMonth) return `${d1}.–${d2}. ${m1} ${y1}`;
+    if (y1 === y2) return `${d1}. ${m1} – ${d2}. ${m2} ${y1}`;
+    return `${d1}. ${m1} ${y1} – ${d2}. ${m2} ${y2}`;
+  }
+  if (sameMonth) return `${d1}–${d2} ${m1} ${y1}`;
   if (y1 === y2) return `${d1} ${m1} – ${d2} ${m2} ${y1}`;
   return `${d1} ${m1} ${y1} – ${d2} ${m2} ${y2}`;
 }
@@ -239,6 +242,8 @@ const kpiPct = $<HTMLSpanElement>('#kpiPct');
 const kpiLabel = $<HTMLSpanElement>('#kpiLabel');
 const kpiPlanned = $<HTMLElement>('#kpiPlanned');
 const kpiDone = $<HTMLElement>('#kpiDone');
+const kpiPlannedLabel = $<HTMLElement>('#kpiPlannedLabel');
+const kpiDoneLabel = $<HTMLElement>('#kpiDoneLabel');
 const progressBar = $<HTMLDivElement>('#progressBar');
 const progressFill = $<HTMLSpanElement>('#progressFill');
 const viewWeekBtn = $<HTMLButtonElement>('#viewWeekBtn');
@@ -264,6 +269,7 @@ const endMenu = $<HTMLUListElement>('#endMenu');
 const editorClose = $<HTMLButtonElement>('#editorClose');
 const editorForm = $<HTMLFormElement>('#editorForm');
 const activityInput = $<HTMLInputElement>('#activityInput');
+const activityNote = $<HTMLTextAreaElement>('#activityNote');
 const activityCount = $<HTMLSpanElement>('#activityCount');
 const editorCats = $<HTMLDivElement>('#editorCats');
 const editorSubmit = $<HTMLButtonElement>('#editorSubmit');
@@ -306,7 +312,6 @@ const boardToolbar = $<HTMLDivElement>('#boardToolbar');
 const boardFrame = $<HTMLDivElement>('#boardFrame');
 const readonlyHint = $<HTMLSpanElement>('#readonlyHint');
 const summarySection = $<HTMLElement>('#summarySection');
-const plannerPageHead = $<HTMLDivElement>('#plannerPageHead');
 const sharedHub = $<HTMLDivElement>('#sharedHub');
 const openCreateShareBtn = $<HTMLButtonElement>('#openCreateShareBtn');
 const sharedList = $<HTMLDivElement>('#sharedList');
@@ -334,7 +339,7 @@ let view: ViewMode = MOBILE_MQ.matches ? 'day' : 'week';
 let viewTouched = false;
 let focusDay = (new Date().getDay() + 6) % 7;
 let selection: Selection | null = null;
-let draft: { title: string; cat: CategoryId } = { title: '', cat: 'odak' };
+let draft: Draft = { title: '', cat: 'odak', note: '' };
 let lastCategory: CategoryId = 'odak';
 let focusCell = { day: focusDay, slot: 0 };
 let drag: { day: number; anchor: number; current: number; moved: boolean; pointerId: number } | null = null;
@@ -399,7 +404,7 @@ let sharedRetryTimer: number | undefined;
 let activeShareId: string | null = null;
 let sharedWriteError = '';
 let createShareBusy = false;
-let createTitleDraft = 'Genel Hafta';
+let createTitleDraft = t('share.defaultBlankTitle');
 let recentlyJoined: { id: string; at: number } | null = null;
 let renamingShareId: string | null = null;
 let renameDraft = '';
@@ -407,7 +412,6 @@ let lastReadonlyNoticeAt = 0;
 let authResolved = false;
 
 const BLANK_WEEK_VALUE = '__blank__';
-const DEFAULT_BLANK_TITLE = 'Genel Hafta';
 const SHARE_LINK_RE = /^[A-Za-z0-9_-]{16,64}$/;
 const invalidIncomingShare = Boolean(incomingShareParam && !SHARE_LINK_RE.test(incomingShareParam));
 let pendingShareId: string | null = IS_SHARED_PAGE && incomingShareParam && SHARE_LINK_RE.test(incomingShareParam) ? incomingShareParam : null;
@@ -427,7 +431,10 @@ function sanitizeCells(rawCells: unknown): Record<string, Cell> {
     const title = typeof cellRaw.title === 'string' ? cellRaw.title.trim().slice(0, 60) : '';
     const cat = isCategoryId(cellRaw.cat) ? cellRaw.cat : null;
     if (!title || !cat) continue;
-    cells[rawCellKey] = { title, cat, done: cellRaw.done === true };
+    const cell: Cell = { title, cat, done: cellRaw.done === true };
+    const note = typeof cellRaw.note === 'string' ? cellRaw.note.trim().slice(0, 240) : '';
+    if (note) cell.note = note;
+    cells[rawCellKey] = cell;
   }
   return cells;
 }
@@ -504,7 +511,7 @@ function writeStoreToLocal(savedAt: Date = new Date()): void {
     storageBroken = true;
     if (!saveWarned) {
       saveWarned = true;
-      toast('Tarayıcı hafızasına yazılamadı. Verilerini dışa aktararak sakla.');
+      toast(t('toast.storageBroken'));
     }
   }
   updateSaveState();
@@ -533,8 +540,8 @@ function updateSaveState(): void {
     saveState.classList.remove('is-error');
     saveState.classList.add('is-cloud', 'is-live');
     saveText.textContent = sharedWriteError
-      ? 'Bağlantı bekliyor · değişiklikler yeniden gönderilecek'
-      : `Canlı bağlı · ${sharedRoom.memberUids.length} kişi`;
+      ? t('save.liveError')
+      : t(sharedRoom.memberUids.length === 1 ? 'share.liveOne' : 'save.live', { count: sharedRoom.memberUids.length });
     return;
   }
 
@@ -544,26 +551,22 @@ function updateSaveState(): void {
   saveState.classList.toggle('is-cloud', Boolean(activeUid) && cloudState === 'synced' && !storageBroken);
 
   if (storageBroken) {
-    saveText.textContent = 'Kaydedilemedi — yedek al';
+    saveText.textContent = t('save.broken');
   } else if (activeUid) {
-    if (cloudState === 'error') saveText.textContent = 'Bulut bekliyor · yerelde güvende';
-    else if (cloudState === 'synced') saveText.textContent = lastSavedAt ? `Bulutta güvende · ${clockLabel(lastSavedAt)}` : 'Bulutla eşitlendi';
-    else if (cloudReadyUid !== activeUid) saveText.textContent = 'Bulutla eşitleniyor…';
-    else saveText.textContent = 'Buluta kaydediliyor…';
+    if (cloudState === 'error') saveText.textContent = t('save.error');
+    else if (cloudState === 'synced') saveText.textContent = lastSavedAt ? t('save.synced', { time: clockLabel(lastSavedAt) }) : t('cloud.synced');
+    else if (cloudReadyUid !== activeUid) saveText.textContent = t('save.syncing');
+    else saveText.textContent = t('save.saving');
   } else if (lastSavedAt) {
-    saveText.textContent = `Bu cihazda kayıtlı · ${clockLabel(lastSavedAt)}`;
+    saveText.textContent = t('save.local', { time: clockLabel(lastSavedAt) });
   } else {
-    saveText.textContent = 'Otomatik kayıt · yalnızca bu cihaz';
+    saveText.textContent = t('save.auto');
   }
 }
 
 function updateMenuMeta(): void {
   const count = Object.keys(store.weeks).length;
-  if (activeUid && cloudState === 'synced') {
-    menuMeta.textContent = count === 0 ? 'Bulut bağlı · henüz hafta yok' : `Bulutta ${count} hafta kayıtlı`;
-  } else {
-    menuMeta.textContent = count === 0 ? 'Bu cihazda henüz kayıt yok' : `Bu cihazda ${count} hafta kayıtlı`;
-  }
+  menuMeta.textContent = count === 0 ? t('menu.meta.zero') : t(count === 1 ? 'menu.meta.one' : 'menu.meta.weeks', { count });
 }
 
 /* ------------------------------------------------------------------ */
@@ -653,7 +656,7 @@ function dayStats(data: Record<string, Cell>, day: number): DayStats {
 function deriveDraft(sel: Selection, emptyCat: CategoryId = lastCategory): void {
   const entries = selectionEntries(sel);
   if (entries.length === 0) {
-    draft = { title: '', cat: emptyCat };
+    draft = { title: '', cat: emptyCat, note: '' };
     return;
   }
   const first = entries[0].cell;
@@ -662,6 +665,7 @@ function deriveDraft(sel: Selection, emptyCat: CategoryId = lastCategory): void 
   draft = {
     title: uniformTitle ? first.title : '',
     cat: first.cat,
+    note: first.note ?? '',
   };
   if (uniformCat) lastCategory = first.cat;
 }
@@ -738,22 +742,22 @@ function friendlyCloudError(error: unknown): string {
   switch (code) {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'Giriş iptal edildi.';
+      return t('auth.err.popupClosed');
     case 'auth/popup-blocked':
-      return 'Açılır pencere engellendi. Tarayıcı izinlerini kontrol et.';
+      return t('auth.err.popupBlocked');
     case 'auth/network-request-failed':
     case 'unavailable':
-      return 'İnternet bağlantısı kurulamadı.';
+      return t('auth.err.network');
     case 'auth/unauthorized-domain':
-      return 'Bu alan adı Google girişi için yetkili değil.';
+      return t('auth.err.unauthorized');
     case 'permission-denied':
-      return 'Bulut kaydına erişilemedi.';
+      return t('auth.err.permission');
     case 'auth/gis-error':
-      return 'Google girişi tamamlanamadı. Lütfen tekrar dene.';
+      return t('auth.err.gis');
     default: {
       const message = error instanceof Error ? error.message : '';
-      if (message.includes('yapılandırması eksik')) return 'Google girişi bu derlemede yapılandırılmamış.';
-      return 'Bulut bağlantısında bir sorun oluştu.';
+      if (message.includes('yapılandırması eksik')) return t('auth.err.config');
+      return t('auth.err.generic');
     }
   }
 }
@@ -761,7 +765,7 @@ function friendlyCloudError(error: unknown): string {
 function initialOf(user: CloudUser): string {
   const raw = (user.name || user.email || 'G').trim();
   const initial = Array.from(raw)[0] ?? 'G';
-  return initial.toLocaleUpperCase('tr-TR');
+  return initial.toLocaleUpperCase(getLocale());
 }
 
 function paintAvatar(container: HTMLElement, user: CloudUser): void {
@@ -792,7 +796,7 @@ function paintAvatar(container: HTMLElement, user: CloudUser): void {
 
 function renderAuthControls(): void {
   signInBtn.disabled = authBusy;
-  signInBtnText.textContent = authBusy ? "Google'a bağlanılıyor…" : 'Google ile devam et';
+  signInBtnText.textContent = authBusy ? t('auth.busy') : t('auth.continueGoogle');
   accountBtn.setAttribute('aria-busy', String(authBusy));
 }
 
@@ -805,11 +809,11 @@ function renderAuthUI(): void {
 
   if (user) {
     paintAvatar(accountBtnIcon, user);
-    const firstName = user.name.trim().split(/\s+/)[0] || 'Hesabım';
+    const firstName = user.name.trim().split(/\s+/)[0] || t('profile.defaultName');
     accountBtnLabel.textContent = firstName;
-    accountBtn.setAttribute('aria-label', `Google hesabı: ${user.name}${user.email ? ` (${user.email})` : ''}`);
+    accountBtn.setAttribute('aria-label', t('auth.accountAria', { name: user.name, email: user.email }));
     accountName.textContent = user.name;
-    accountEmail.textContent = user.email || 'Google hesabı';
+    accountEmail.textContent = user.email || '—';
     paintAvatar(accountAvatarWrap, user);
     renderCloudStatusUI();
   } else {
@@ -819,8 +823,8 @@ function renderAuthUI(): void {
     use.setAttribute('href', '#i-google');
     svg.append(use);
     accountBtnIcon.append(svg);
-    accountBtnLabel.textContent = 'Google ile giriş';
-    accountBtn.setAttribute('aria-label', 'Google ile giriş yap');
+    accountBtnLabel.textContent = t('auth.login');
+    accountBtn.setAttribute('aria-label', t('auth.accountAriaGuest'));
     accountCloud.classList.remove('is-syncing', 'is-error', 'is-synced');
     accountCloudText.textContent = '';
   }
@@ -835,15 +839,15 @@ function renderCloudStatusUI(): void {
 
   const count = Object.keys(store.weeks).length;
   let text: string;
-  if (cloudState === 'error') text = 'Bulut bekliyor — değişiklikler bu cihazda güvende';
-  else if (cloudState === 'synced') text = count === 0 ? 'Bulut bağlı · henüz hafta yok' : `Bulut eşitlendi · ${count} hafta güvende`;
-  else if (cloudReadyUid !== activeUid) text = 'Bulut kayıtların getiriliyor…';
-  else text = 'Buluta kaydediliyor…';
+  if (cloudState === 'error') text = t('cloud.error');
+  else if (cloudState === 'synced') text = count === 0 ? t('cloud.synced') : t(count === 1 ? 'cloud.syncedOne' : 'cloud.syncedWeeks', { count });
+  else if (cloudReadyUid !== activeUid) text = t('cloud.loading');
+  else text = t('cloud.saving');
   accountCloudText.textContent = text;
 
   const busy = cloudState === 'syncing';
   syncNowBtn.disabled = busy;
-  syncNowBtn.textContent = busy ? 'Eşitleniyor…' : 'Şimdi eşitle';
+  syncNowBtn.textContent = busy ? t('auth.syncing') : t('auth.syncNow');
 }
 
 function setCloudState(state: CloudState, errorText = ''): void {
@@ -943,13 +947,14 @@ function handleCloudUser(user: CloudUser | null): void {
     return;
   }
 
-  const sameUser = activeUid === user.uid && authUser !== null;
-  authUser = user;
+  const resolvedUser = applyLocalProfile(user);
+  const sameUser = activeUid === resolvedUser.uid && authUser !== null;
+  authUser = resolvedUser;
   renderAuthUI();
   if (sameUser) return;
 
   clearCloudTimers();
-  activeUid = user.uid;
+  activeUid = resolvedUser.uid;
   cloudReadyUid = null;
   cloudState = 'syncing';
   cloudErrorText = '';
@@ -959,7 +964,7 @@ function handleCloudUser(user: CloudUser | null): void {
   updateSaveState();
   updateMenuMeta();
   if (IS_SHARED_PAGE) {
-    startSharedSubscription(user.uid);
+    startSharedSubscription(resolvedUser.uid);
     renderSharedHub();
     void consumePendingShare();
   }
@@ -1067,7 +1072,7 @@ async function flushCloudNow(): Promise<boolean> {
   cloudFlushPromise = run
     .catch(() => {
       failed = true;
-      cloudErrorText = 'Bulut bağlantısında bir sorun oluştu.';
+      cloudErrorText = t('auth.err.generic');
     })
     .then(() => !failed);
   const ok = await cloudFlushPromise;
@@ -1084,7 +1089,7 @@ async function flushScheduled(): Promise<void> {
   const ok = await flushCloudNow();
   if (!activeUid || cloudReadyUid !== activeUid) return;
   if (!ok) {
-    setCloudState('error', cloudErrorText || 'Bulut bağlantısı kurulamadı.');
+    setCloudState('error', cloudErrorText || t('auth.err.network'));
     scheduleCloudRetry();
     return;
   }
@@ -1124,7 +1129,7 @@ function runFullCloudSync(options: { manual?: boolean } = {}): Promise<void> {
       const ok = await flushCloudNow();
       if (!ok) {
         if (activeUid === uid) {
-          setCloudState('error', cloudErrorText || 'Bulut bağlantısı kurulamadı.');
+          setCloudState('error', cloudErrorText || t('auth.err.network'));
           scheduleCloudRetry();
         }
         return;
@@ -1219,7 +1224,7 @@ function runFullCloudSync(options: { manual?: boolean } = {}): Promise<void> {
     writeStoreToLocal();
 
     if (failed) {
-      setCloudState('error', cloudErrorText || 'Bulut bağlantısı kurulamadı.');
+      setCloudState('error', cloudErrorText || t('auth.err.network'));
       scheduleCloudRetry();
       return;
     }
@@ -1235,10 +1240,10 @@ function runFullCloudSync(options: { manual?: boolean } = {}): Promise<void> {
 
     const total = Object.keys(store.weeks).length;
     if (options.manual) {
-      toast(total > 0 ? `Eşitlendi · ${total} hafta bulutta güvende.` : 'Eşitlendi · bulutta henüz hafta yok.');
+      toast(total === 0 ? t('toast.syncDone') : t(total === 1 ? 'toast.syncDoneOne' : 'toast.syncDoneWeeks', { count: total }));
     } else if (explicitSignIn) {
       explicitSignIn = false;
-      toast(total > 0 ? `Google ile giriş yapıldı · ${total} hafta buluta eşitlendi.` : 'Google ile giriş yapıldı. Planların artık bulutta saklanacak.');
+      toast(total === 0 ? t('toast.signedIn') : t(total === 1 ? 'toast.signedInOne' : 'toast.signedInWeeks', { count: total }));
     }
   })()
     .catch((error: unknown) => {
@@ -1275,13 +1280,12 @@ async function startGoogleSignIn(): Promise<void> {
 function openSignOutConfirm(): void {
   if (!authUser) return;
   closeAccountPopover();
-  const count = Object.keys(store.weeks).length;
   const name = authUser.email || authUser.name;
   openConfirm({
-    eyebrow: 'Google hesabı',
-    title: 'Çıkış yap',
-    text: `${name} hesabından çıkıyorsun. Bu cihazdaki yerel plan kopyası silinecek; ${count > 0 ? `${count} haftalık kaydın` : 'kayıtların'} Google hesabına bağlı bulutta güvende kalacak. Tekrar giriş yaptığında geri gelir.`,
-    confirmLabel: 'Çıkış yap',
+    eyebrow: t('signout.eyebrow'),
+    title: t('signout.title'),
+    text: t('signout.text', { name }),
+    confirmLabel: t('signout.confirm'),
     onConfirm: () => performSignOut(),
   });
 }
@@ -1294,9 +1298,9 @@ async function performSignOut(): Promise<void> {
   setCloudState('syncing');
   const flushed = dirtyWeeks.size > 0 || pendingDeletes.size > 0 ? await flushCloudNow() : true;
   if (!flushed || dirtyWeeks.size > 0 || pendingDeletes.size > 0) {
-    setCloudState('error', cloudErrorText || 'Bekleyen değişiklikler buluta gönderilemedi.');
+    setCloudState('error', cloudErrorText || t('signout.pendingFailed'));
     scheduleCloudRetry();
-    toast('Bulut eşitlemesi tamamlanamadı. İnterneti kontrol edip tekrar dene.');
+    toast(t('signout.pendingFailed'));
     return;
   }
 
@@ -1304,7 +1308,7 @@ async function performSignOut(): Promise<void> {
     await mod.signOutCloud();
   } catch (error) {
     setCloudState('error', friendlyCloudError(error));
-    toast('Çıkış yapılamadı. Tekrar dene.');
+    toast(t('signout.failed'));
     return;
   }
 
@@ -1337,7 +1341,7 @@ async function performSignOut(): Promise<void> {
   weekKey = currentWeekKey();
   focusDay = (new Date().getDay() + 6) % 7;
   focusCell = { day: focusDay, slot: 0 };
-  draft = { title: '', cat: lastCategory };
+  draft = { title: '', cat: lastCategory, note: '' };
   try {
     localStorage.removeItem(STORAGE_KEY);
   } catch {
@@ -1356,7 +1360,7 @@ async function performSignOut(): Promise<void> {
     renderSharedHub();
     applySharedLayout();
   }
-  toast('Çıkış yapıldı. Kayıtların bulutta güvende.');
+  toast(t('signout.done'));
 }
 
 /* ------------------------------------------------------------------ */
@@ -1372,23 +1376,23 @@ function renderWeekHeader(): void {
 
   if (room) {
     boardTitle.textContent = shareDisplayTitle(room);
-    weekRange.textContent = monday ? formatWeekRange(monday) : 'Tarihsiz genel hafta';
+    weekRange.textContent = monday ? formatWeekRange(monday) : t('share.blankSub');
     if (!monday) {
-      weekStatus.textContent = 'Genel hafta düzeni';
+      weekStatus.textContent = t('status.blank');
       todayBtn.disabled = true;
     } else {
       const key = ymd(monday);
-      if (key === nowKey) weekStatus.textContent = 'Bu haftaya bakıyorsun';
-      else if (key < nowKey) weekStatus.textContent = 'Geçmiş hafta · kayıtlar yerinde';
-      else weekStatus.textContent = 'Gelecek hafta · şimdiden planla';
+      if (key === nowKey) weekStatus.textContent = t('status.current');
+      else if (key < nowKey) weekStatus.textContent = t('status.past');
+      else weekStatus.textContent = t('status.future');
       todayBtn.disabled = key === nowKey;
     }
   } else if (monday) {
-    boardTitle.textContent = `${isoWeekNumber(monday)}. Hafta`;
+    boardTitle.textContent = weekLabel(isoWeekNumber(monday));
     weekRange.textContent = formatWeekRange(monday);
-    if (weekKey === nowKey) weekStatus.textContent = 'Bu haftaya bakıyorsun';
-    else if (weekKey < nowKey) weekStatus.textContent = 'Geçmiş hafta · kayıtlar yerinde';
-    else weekStatus.textContent = 'Gelecek hafta · şimdiden planla';
+    if (weekKey === nowKey) weekStatus.textContent = t('status.current');
+    else if (weekKey < nowKey) weekStatus.textContent = t('status.past');
+    else weekStatus.textContent = t('status.future');
     todayBtn.disabled = weekKey === nowKey;
   }
 
@@ -1415,10 +1419,13 @@ function renderKpi(data: Record<string, Cell>): void {
   progressFill.style.width = `${pct}%`;
   progressBar.setAttribute('aria-valuenow', String(pct));
 
-  if (planned === 0) kpiLabel.textContent = 'Henüz plan yok';
-  else if (done === planned) kpiLabel.textContent = 'Hafta tamam, alkışlar!';
-  else if (done === 0) kpiLabel.textContent = `${planned} saat seni bekliyor`;
-  else kpiLabel.textContent = `${planned - done} saat kaldı`;
+  kpiPlannedLabel.textContent = t(planned === 1 ? 'kpi.plannedOne' : 'kpi.planned');
+  kpiDoneLabel.textContent = t(done === 1 ? 'kpi.doneOne' : 'kpi.done');
+
+  if (planned === 0) kpiLabel.textContent = t('kpi.empty');
+  else if (done === planned) kpiLabel.textContent = t('kpi.complete');
+  else if (done === 0) kpiLabel.textContent = t(planned === 1 ? 'kpi.pendingOne' : 'kpi.pending', { n: planned });
+  else kpiLabel.textContent = t(planned - done === 1 ? 'kpi.leftOne' : 'kpi.left', { n: planned - done });
 
   kpi.dataset.state = planned === 0 ? 'empty' : done === planned ? 'complete' : 'active';
 }
@@ -1445,8 +1452,10 @@ function renderDayTabs(data: Record<string, Cell>): void {
     const stats = dayStats(data, i);
     const active = i === focusDay;
     const today = date ? isTodayDate(date) : false;
-    const dateLabel = date ? `${date.getDate()} ${MONTHS[date.getMonth()]}, ` : '';
-    return `<button type="button" role="tab" id="dayTab${i}" class="day-tab d${i}${active ? ' is-active' : ''}${today ? ' is-today' : ''}${date ? '' : ' is-blank'}" data-day-tab="${i}" aria-selected="${active}" aria-controls="grid" tabindex="${active ? 0 : -1}" aria-label="${day.name} ${dateLabel}${stats.planned} saat planlandı">
+    const aria = date
+      ? t('grid.dayTabAria.dated', { day: day.name, date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, planned: stats.planned })
+      : t('grid.dayTabAria.blank', { day: day.name, planned: stats.planned });
+    return `<button type="button" role="tab" id="dayTab${i}" class="day-tab d${i}${active ? ' is-active' : ''}${today ? ' is-today' : ''}${date ? '' : ' is-blank'}" data-day-tab="${i}" aria-selected="${active}" aria-controls="grid" tabindex="${active ? 0 : -1}" aria-label="${escapeHtml(aria)}">
       <i class="day-tab-dot" aria-hidden="true"></i>
       <span class="day-tab-name">${day.short}</span>
       ${date ? `<b>${date.getDate()}</b>` : ''}
@@ -1465,7 +1474,7 @@ function renderBoard(): void {
   grid.style.setProperty('--cols', String(dayList.length));
   grid.setAttribute('aria-colcount', String(dayList.length + 1));
   grid.setAttribute('aria-rowcount', String(SLOT_COUNT + 1));
-  grid.setAttribute('aria-label', `${boardTitle.textContent ?? ''} haftalık saat tahtası`);
+  grid.setAttribute('aria-label', t('grid.aria', { title: boardTitle.textContent ?? '' }));
 
   dayTabs.hidden = !isDay;
   if (isDay) renderDayTabs(data);
@@ -1477,7 +1486,7 @@ function renderBoard(): void {
 
   // Başlık satırı
   parts.push('<div class="grid-row grid-head" role="row">');
-  parts.push('<div class="corner" role="columnheader"><span class="corner-main">Saat</span><span class="corner-sub">06–24</span></div>');
+  parts.push(`<div class="corner" role="columnheader"><span class="corner-main">${escapeHtml(t('grid.time'))}</span><span class="corner-sub">06–24</span></div>`);
   for (const d of dayList) {
     const day = DAYS[d];
     const date = monday ? addDays(monday, d) : null;
@@ -1485,18 +1494,18 @@ function renderBoard(): void {
     const pct = stats.planned ? Math.round((stats.done / stats.planned) * 100) : 0;
     const today = date ? isTodayDate(date) : false;
     const aria = date
-      ? `${day.name}, ${date.getDate()} ${MONTHS[date.getMonth()]}. ${stats.planned} saat planlandı, ${stats.done} saat tamamlandı. Gün görünümünde aç.`
-      : `${day.name}. ${stats.planned} saat planlandı, ${stats.done} saat tamamlandı. Gün görünümünde aç.`;
+      ? t('grid.dayHeadAria.dated', { day: day.name, date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, planned: stats.planned, done: stats.done })
+      : t('grid.dayHeadAria.blank', { day: day.name, planned: stats.planned, done: stats.done });
     parts.push(`<div class="day-head-wrap" role="columnheader">
-      <button type="button" class="day-head d${d} day-fill${today ? ' is-today' : ''}${date ? '' : ' is-blank'}" data-day-head="${d}" title="${day.name} gününü aç" aria-label="${escapeHtml(aria)}">
-        ${today ? '<span class="today-chip">Bugün</span>' : ''}
+      <button type="button" class="day-head d${d} day-fill${today ? ' is-today' : ''}${date ? '' : ' is-blank'}" data-day-head="${d}" title="${escapeHtml(t('grid.openDayTitle', { day: day.name }))}" aria-label="${escapeHtml(aria)}">
+        ${today ? `<span class="today-chip">${escapeHtml(t('common.today'))}</span>` : ''}
         <span class="day-head-main">
           <span class="day-abbr">${day.short}</span>
           ${date ? `<span class="day-month">${MONTHS_SHORT[date.getMonth()]}</span>` : ''}
         </span>
         ${date ? `<span class="day-date">${date.getDate()}</span>` : ''}
         <span class="day-meta">
-          <span class="day-count">${stats.done}/${stats.planned} sa</span>
+          <span class="day-count">${escapeHtml(t('grid.dayCount', { done: stats.done, planned: stats.planned }))}</span>
           <span class="day-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
         </span>
       </button>
@@ -1529,6 +1538,7 @@ function renderBoard(): void {
         if (!samePrev && !sameNext) classes.push('block-single');
         if (cell.done) classes.push('is-done');
         if (cell.done && !samePrev) classes.push('has-check');
+        if (cell.note && !samePrev) classes.push('has-note');
       }
       if (selected) {
         classes.push('is-selected');
@@ -1539,22 +1549,24 @@ function renderBoard(): void {
       const isFocus = focusCell.day === d && focusCell.slot === slot;
       const date = monday ? addDays(monday, d) : null;
       const ariaParts = [
-        date ? `${DAYS[d].name} ${date.getDate()} ${MONTHS[date.getMonth()]}` : DAYS[d].name,
-        `${hourLabel(hour)}–${hourLabel(hour + 1)}`,
+        date
+          ? t('grid.cellAria.dated', { day: DAYS[d].name, date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, start: hourLabel(hour), end: hourLabel(hour + 1) })
+          : t('grid.cellAria.blank', { day: DAYS[d].name, start: hourLabel(hour), end: hourLabel(hour + 1) }),
       ];
       if (cell) {
-        ariaParts.push(cell.title, CATEGORY_BY_ID[cell.cat].name, cell.done ? 'tamamlandı' : 'tamamlanmadı');
+        ariaParts.push(cell.title, CATEGORY_BY_ID[cell.cat].name, cell.done ? t('grid.cellState.done') : t('grid.cellState.todo'));
+        if (cell.note) ariaParts.push(t('grid.cellNote', { note: cell.note }));
       } else {
-        ariaParts.push('boş');
+        ariaParts.push(t('grid.cellState.empty'));
       }
       const titleAttr = cell
-        ? ` title="${escapeHtml(`${cell.title} — ${CATEGORY_BY_ID[cell.cat].name}${cell.done ? ' · tamamlandı' : ''}`)}"`
+        ? ` title="${escapeHtml(`${cell.title} — ${CATEGORY_BY_ID[cell.cat].name}${cell.done ? ` · ${t('grid.cellState.done')}` : ''}${cell.note ? ` · ${cell.note}` : ''}`)}"`
         : '';
 
-      // Blok başlığı yalnızca bloğun ilk saatinde görünür; diğer saatler renkli dolguyu sürdürür.
+      // Blok başlığı, onay ve not simgesi yalnızca bloğun ilk saatinde görünür; diğer saatler renkli dolguyu sürdürür.
       const showTitle = !samePrev;
       const inner = cell
-        ? `${showTitle ? `<span class="cell-title">${escapeHtml(cell.title)}</span>` : ''}${cell.done && !samePrev ? '<span class="cell-check" aria-hidden="true"><svg><use href="#i-check"></use></svg></span>' : ''}`
+        ? `${showTitle ? `<span class="cell-title">${escapeHtml(cell.title)}</span>` : ''}${cell.done && !samePrev ? '<span class="cell-check" aria-hidden="true"><svg><use href="#i-check"></use></svg></span>' : ''}${cell.note && !samePrev ? '<span class="cell-note" aria-hidden="true"><svg><use href="#i-note"></use></svg></span>' : ''}`
         : '<span class="cell-plus" aria-hidden="true">+</span>';
 
       parts.push(`<button type="button" class="${classes.join(' ')}" role="gridcell" data-day="${d}" data-slot="${slot}" tabindex="${isFocus ? 0 : -1}" aria-label="${escapeHtml(ariaParts.join(', '))}"${titleAttr}>${inner}</button>`);
@@ -1583,24 +1595,24 @@ function renderDayCards(data: Record<string, Cell>): void {
     const pct = stats.planned ? Math.round((stats.done / stats.planned) * 100) : 0;
     const today = date ? isTodayDate(date) : false;
     const catHtml = stats.cats.length
-      ? stats.cats.map(({ cat, count }) => `<span class="dc-cat cat-${cat}" title="${CATEGORY_BY_ID[cat].name}: ${count} saat"><i aria-hidden="true"></i>${CATEGORY_BY_ID[cat].name} ${count}</span>`).join('')
-      : '<span class="dc-empty">Boş, şimdilik</span>';
+      ? stats.cats.map(({ cat, count }) => `<span class="dc-cat cat-${cat}" title="${escapeHtml(t('daycard.catTitle', { cat: CATEGORY_BY_ID[cat].name, count }))}"><i aria-hidden="true"></i>${escapeHtml(CATEGORY_BY_ID[cat].name)} ${count}</span>`).join('')
+      : `<span class="dc-empty">${escapeHtml(t('daycard.emptyCats'))}</span>`;
     const status = stats.planned === 0
-      ? 'Henüz plan yok'
+      ? t('daycard.empty')
       : stats.done === stats.planned
-        ? `Tamamlandı · %${pct}`
-        : `${stats.done} sa tamamlandı · %${pct}`;
+        ? t('daycard.complete', { pct })
+        : t('daycard.progress', { done: stats.done, pct });
     const aria = date
-      ? `${day.name} ${date.getDate()} ${MONTHS[date.getMonth()]}. ${stats.planned} saat planlandı, ${stats.done} saat tamamlandı. Gün görünümünde aç.`
-      : `${day.name}. ${stats.planned} saat planlandı, ${stats.done} saat tamamlandı. Gün görünümünde aç.`;
+      ? t('daycard.aria.dated', { day: day.name, date: `${date.getDate()} ${MONTHS[date.getMonth()]}`, planned: stats.planned, done: stats.done })
+      : t('daycard.aria.blank', { day: day.name, planned: stats.planned, done: stats.done });
 
     return `<button type="button" class="day-card d${d} day-fill${today ? ' is-today' : ''}${stats.planned > 0 && stats.done === stats.planned ? ' is-complete' : ''}${date ? '' : ' is-blank'}" data-day-card="${d}" aria-label="${escapeHtml(aria)}">
       <span class="dc-top">
         <span class="dc-day">${day.short}</span>
         ${date ? `<span class="dc-date">${date.getDate()} ${MONTHS_SHORT[date.getMonth()]}</span>` : ''}
-        ${today ? '<span class="dc-today">Bugün</span>' : ''}
+        ${today ? `<span class="dc-today">${escapeHtml(t('common.today'))}</span>` : ''}
       </span>
-      <span class="dc-hours">${stats.planned}<small>saat</small></span>
+      <span class="dc-hours">${stats.planned}<small>${escapeHtml(t(stats.planned === 1 ? 'kpi.hoursSmallOne' : 'kpi.hoursSmall'))}</small></span>
       <span class="dc-status">${status}</span>
       <span class="dc-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
       <span class="dc-foot">
@@ -1657,8 +1669,10 @@ function renderEditor(options: { live?: boolean } = {}): void {
   const dayName = DAYS[selection.day].name;
 
   editorSwatch.dataset.day = String(selection.day);
-  editorEyebrow.textContent = meta.anyFilled ? 'Aktivitiyi düzenle' : 'Yeni aktivite';
-  editorTitle.textContent = `${dayName} · ${hourLabel(startHour)}–${hourLabel(endHour)}${meta.count > 1 ? ` · ${meta.count} saat` : ''}`;
+  editorEyebrow.textContent = meta.anyFilled ? t('editor.edit') : t('editor.new');
+  editorTitle.textContent = meta.count > 1
+    ? t('editor.titleCount', { day: dayName, start: hourLabel(startHour), end: hourLabel(endHour), count: meta.count })
+    : `${dayName} · ${hourLabel(startHour)}–${hourLabel(endHour)}`;
   endTriggerText.textContent = hourLabel(endHour);
 
   // Canlı güncellemede kullanıcı yazarken imleç konumu ve açık bitiş menüsü korunur.
@@ -1673,9 +1687,23 @@ function renderEditor(options: { live?: boolean } = {}): void {
       /* bazı tarayıcılarda input odaklı değilken hata verebilir */
     }
   }
+
+  const noteWasFocused = document.activeElement === activityNote;
+  const noteStart = activityNote.selectionStart;
+  const noteEnd = activityNote.selectionEnd;
+  activityNote.value = draft.note;
+  autoGrowNote();
+  if (options.live && noteWasFocused) {
+    try {
+      activityNote.setSelectionRange(noteStart, noteEnd);
+    } catch {
+      /* yoksay */
+    }
+  }
+
   updateCharCount();
   editorSubmit.disabled = draft.title.trim().length === 0;
-  editorSubmit.textContent = meta.anyFilled ? 'Güncelle' : 'Yerleştir';
+  editorSubmit.textContent = meta.anyFilled ? t('editor.update') : t('editor.submit');
 
   paintCategories();
 
@@ -1686,8 +1714,13 @@ function renderEditor(options: { live?: boolean } = {}): void {
   deleteBtn.hidden = !meta.anyFilled;
   toggleDoneBtn.classList.toggle('is-on', meta.allDone);
   toggleDoneBtn.setAttribute('aria-pressed', String(meta.allDone));
-  toggleDoneLabel.textContent = meta.allDone ? 'Tamamlanmışı geri al' : 'Tamamlandı işaretle';
+  toggleDoneLabel.textContent = meta.allDone ? t('editor.unmarkDone') : t('editor.markDone');
   editorLayer.classList.toggle('has-existing', meta.anyFilled);
+}
+
+function autoGrowNote(): void {
+  activityNote.style.height = 'auto';
+  activityNote.style.height = `${Math.min(activityNote.scrollHeight || 38, 96)}px`;
 }
 
 /* ---------- Bitiş saati menüsü (yukarı açılır, sayfaya bağlı) ---------- */
@@ -1752,7 +1785,7 @@ function openEndMenu(): void {
   endMenu.innerHTML = endOptions
     .map(
       (opt) =>
-        `<li class="end-option" id="endOpt-${opt.slot}" role="option" data-end-slot="${opt.slot}" aria-selected="${opt.slot === selection?.end}"><span class="end-time">${opt.label}</span><span class="end-dur">${opt.duration} saat</span><svg class="end-check" aria-hidden="true"><use href="#i-check"></use></svg></li>`,
+        `<li class="end-option" id="endOpt-${opt.slot}" role="option" data-end-slot="${opt.slot}" aria-label="${escapeHtml(opt.duration === 1 ? t('editor.optionAriaOne', { time: opt.label }) : t('editor.optionAria', { time: opt.label, count: opt.duration }))}" aria-selected="${opt.slot === selection?.end}"><span class="end-time">${opt.label}</span><span class="end-dur">${escapeHtml(t(opt.duration === 1 ? 'common.hourOne' : 'common.hoursCount', { count: opt.duration }))}</span><svg class="end-check" aria-hidden="true"><use href="#i-check"></use></svg></li>`,
     )
     .join('');
 
@@ -1779,10 +1812,11 @@ function pickEndOption(slot: number): void {
   }
   const typedTitle = draft.title;
   const typedCat = draft.cat;
+  const typedNote = draft.note;
   selection = { ...selection, end: Math.max(selection.start, Math.min(SLOT_COUNT - 1, slot)) };
-  if (typedTitle.trim()) {
-    // Kullanıcının yazdığı başlık ve seçtiği renk, aralık uzatılıp kısaltılırken korunur.
-    draft = { title: typedTitle, cat: typedCat };
+  if (typedTitle.trim() || typedNote.trim()) {
+    // Kullanıcının yazdığı başlık, renk ve not aralık uzatılıp kısaltılırken korunur.
+    draft = { title: typedTitle, cat: typedCat, note: typedNote };
   } else {
     deriveDraft(selection, typedCat);
   }
@@ -1933,17 +1967,21 @@ function applyDraft(): void {
   const sharedRoom = activeSharedRoom();
   const cells = sharedRoom ? sharedRoom.cells : ensureWeek(weekKey).cells;
   const previousMeta = selectionMeta(selection);
+  const note = draft.note.trim().slice(0, 240);
   for (let slot = selection.start; slot <= selection.end; slot++) {
     const key = cellKey(selection.day, slot);
     const previous = cells[key];
-    cells[key] = {
+    const nextCell: Cell = {
       title,
       cat: draft.cat,
       done: previous ? previous.done : false,
     };
+    if (note) nextCell.note = note;
+    cells[key] = nextCell;
   }
 
   draft.title = title;
+  draft.note = note;
   lastCategory = draft.cat;
   if (sharedRoom) commitSharedRoomChange(sharedRoom);
   else persist();
@@ -1952,11 +1990,11 @@ function applyDraft(): void {
 
   const dayName = DAYS[selection.day].name;
   if (previousMeta.anyFilled) {
-    toast(`“${title}” güncellendi.`);
+    toast(t('toast.updated', { title }));
   } else if (previousMeta.count === 1) {
-    toast(`“${title}” ${dayName} ${hourLabel(FIRST_HOUR + selection.start)} saatine yerleşti.`);
+    toast(t('toast.added.single', { title, day: dayName, time: hourLabel(FIRST_HOUR + selection.start) }));
   } else {
-    toast(`“${title}” ${previousMeta.count} saate yerleşti.`);
+    toast(t('toast.added.multi', { title, count: previousMeta.count }));
   }
 }
 
@@ -1975,7 +2013,7 @@ function toggleDoneForSelection(): void {
   else persist();
   renderBoard();
   renderEditor();
-  toast(nextDone ? `${meta.count} saat tamamlandı olarak işaretlendi.` : 'Tamamlandı işareti kaldırıldı.');
+  toast(nextDone ? t(meta.count === 1 ? 'toast.doneMarkedOne' : 'toast.doneMarked', { count: meta.count }) : t('toast.doneCleared'));
 }
 
 function toggleBlockAt(day: number, slot: number, restoreFocus = false): void {
@@ -2003,7 +2041,7 @@ function toggleBlockAt(day: number, slot: number, restoreFocus = false): void {
   refreshBoardAndEditor();
 
   if (restoreFocus) focusCellEl(day, bounds.start);
-  toast(nextDone ? `${entries.length} saat tamamlandı olarak işaretlendi.` : 'Tamamlandı işareti kaldırıldı.');
+  toast(nextDone ? t(entries.length === 1 ? 'toast.doneMarkedOne' : 'toast.doneMarked', { count: entries.length }) : t('toast.doneCleared'));
 }
 
 function deleteSelection(): void {
@@ -2024,11 +2062,11 @@ function deleteSelection(): void {
       }
     }
     if (removed === 0) return;
-    draft = { title: '', cat: draft.cat };
+    draft = { title: '', cat: draft.cat, note: '' };
     commitSharedRoomChange(sharedRoom);
     refreshBoardAndEditor();
     focusEditorInput();
-    toast(removed === 1 ? 'Saat temizlendi.' : `${removed} saatlik aralık temizlendi.`);
+    toast(removed === 1 ? t('toast.deleted.single') : t('toast.deleted.multi', { count: removed }));
     return;
   }
 
@@ -2046,12 +2084,12 @@ function deleteSelection(): void {
   if (weekEmptied) delete store.weeks[weekKey];
   if (removed === 0) return;
 
-  draft = { title: '', cat: draft.cat };
+  draft = { title: '', cat: draft.cat, note: '' };
   if (weekEmptied) persist({ touchCurrent: false, deleted: [weekKey] });
   else persist();
   refreshBoardAndEditor();
   focusEditorInput();
-  toast(removed === 1 ? 'Saat temizlendi.' : `${removed} saatlik aralık temizlendi.`);
+  toast(removed === 1 ? t('toast.deleted.single') : t('toast.deleted.multi', { count: removed }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -2066,7 +2104,7 @@ function goToWeek(key: string): void {
   lastTap = null;
   focusDay = key === currentWeekKey() ? (new Date().getDay() + 6) % 7 : 0;
   focusCell = { day: focusDay, slot: 0 };
-  draft = { title: '', cat: lastCategory };
+  draft = { title: '', cat: lastCategory, note: '' };
   renderWeekHeader();
   refreshBoardAndEditor();
 }
@@ -2099,16 +2137,14 @@ function openClearConfirm(): void {
   closeMenu();
   const count = Object.keys(cellsOf()).length;
   if (count === 0) {
-    toast('Bu hafta zaten boş.');
+    toast(t('toast.weekAlreadyEmpty'));
     return;
   }
-  const weekName = boardTitle.textContent ?? 'Bu hafta';
-  const cloudNote = activeUid ? ' Bulut kaydından da kaldırılacak.' : '';
   openConfirm({
-    eyebrow: 'Emin misin?',
-    title: 'Bu haftayı temizle',
-    text: `${weekName} (${weekRange.textContent ?? ''}) içindeki ${count} saatlik plan ve ilerleme silinecek.${cloudNote} Bu işlem geri alınamaz. Paylaştığın haftalar bu işlemden etkilenmez.`,
-    confirmLabel: 'Haftayı temizle',
+    eyebrow: t('confirm.clear.eyebrow'),
+    title: t('confirm.clear.title'),
+    text: t('confirm.clear.text', { week: boardTitle.textContent ?? '', range: weekRange.textContent ?? '', count }),
+    confirmLabel: t('confirm.clear.confirm'),
     onConfirm: clearCurrentWeek,
   });
 }
@@ -2121,11 +2157,11 @@ function clearCurrentWeek(): void {
   drag = null;
   lastTap = null;
   cancelPreview();
-  draft = { title: '', cat: lastCategory };
+  draft = { title: '', cat: lastCategory, note: '' };
   persist({ touchCurrent: false, deleted: [weekKey] });
   renderWeekHeader();
   refreshBoardAndEditor();
-  toast(`${boardTitle.textContent} temizlendi.`);
+  toast(t('toast.weekCleared', { week: boardTitle.textContent ?? '' }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -2135,7 +2171,7 @@ function clearCurrentWeek(): void {
 function exportData(): void {
   closeMenu();
   const payload = {
-    app: 'hafta-tahtasi',
+    app: 'weekkit',
     version: 1,
     exportedAt: new Date().toISOString(),
     weeks: store.weeks,
@@ -2144,30 +2180,30 @@ function exportData(): void {
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `hafta-tahtasi-${ymd(new Date())}.json`;
+  link.download = `weekkit-${ymd(new Date())}.json`;
   document.body.appendChild(link);
   link.click();
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   const weekCount = Object.keys(store.weeks).length;
-  toast(weekCount > 0 ? `${weekCount} hafta JSON yedeğine indirildi.` : 'Boş tahta da olsa yedeğin indirildi.');
+  toast(weekCount === 0 ? t('toast.exportedEmpty') : t(weekCount === 1 ? 'toast.exportedOne' : 'toast.exported', { count: weekCount }));
 }
 
 async function handleImportFile(file: File): Promise<void> {
   if (file.size > 2_000_000) {
-    toast('Dosya çok büyük. Hafta Tahtası yedeği en fazla 2 MB olmalı.');
+    toast(t('toast.importTooLarge'));
     return;
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(await file.text());
   } catch {
-    toast('Dosya okunamadı. Geçerli bir JSON yedeği seç.');
+    toast(t('toast.importUnreadable'));
     return;
   }
   const imported = parseStore(parsed, false);
   if (!imported) {
-    toast('Bu dosya geçerli bir Hafta Tahtası yedeği değil.');
+    toast(t('toast.importInvalid'));
     return;
   }
   const nowIso = new Date().toISOString();
@@ -2181,10 +2217,11 @@ async function handleImportFile(file: File): Promise<void> {
   drag = null;
   lastTap = null;
   cancelPreview();
-  draft = { title: '', cat: lastCategory };
+  draft = { title: '', cat: lastCategory, note: '' };
   persist({ touchCurrent: false, dirty: importedKeys });
   refreshBoardAndEditor();
-  toast(`${Object.keys(imported.weeks).length} hafta içe aktarıldı.`);
+  const importedCount = Object.keys(imported.weeks).length;
+  toast(t(importedCount === 1 ? 'toast.importedOne' : 'toast.imported', { count: importedCount }));
 }
 
 /* ------------------------------------------------------------------ */
@@ -2620,6 +2657,10 @@ function bindEvents(): void {
     updateCharCount();
     editorSubmit.disabled = draft.title.trim().length === 0;
   });
+  activityNote.addEventListener('input', () => {
+    draft.note = activityNote.value;
+    autoGrowNote();
+  });
   editorClose.addEventListener('click', () => deselect(true));
 
   // Bitiş saati menüsü
@@ -2670,7 +2711,7 @@ function bindEvents(): void {
     if (!btn) return;
     const suggestion = SUGGESTIONS[Number(btn.dataset.suggestion)];
     if (!suggestion) return;
-    draft = { title: suggestion.title, cat: suggestion.cat };
+    draft = { ...draft, title: suggestion.title, cat: suggestion.cat };
     lastCategory = suggestion.cat;
     activityInput.value = draft.title;
     updateCharCount();
@@ -2857,8 +2898,8 @@ function roomIsBlank(room: SharedRoom): boolean {
 /** Paylaşımın görünen adı: özel başlık yoksa tarihli haftada "53. Hafta", boş haftada "Genel Hafta". */
 function shareDisplayTitle(room: SharedRoom): string {
   if (room.title) return room.title;
-  if (room.weekKey) return `${isoWeekNumber(parseKey(room.weekKey))}. Hafta`;
-  return DEFAULT_BLANK_TITLE;
+  if (room.weekKey) return weekLabel(isoWeekNumber(parseKey(room.weekKey)));
+  return t('share.defaultBlankTitle');
 }
 
 function activeSharedRoom(): SharedRoom | null {
@@ -2899,7 +2940,7 @@ function showReadOnlyNotice(): void {
   const now = performance.now();
   if (now - lastReadonlyNoticeAt < 2500) return;
   lastReadonlyNoticeAt = now;
-  toast('Bu haftada yalnızca görüntüleme iznin var.');
+  toast(t('share.toast.readonly'));
 }
 
 function sanitizeSharedRoom(raw: CloudSharedWeek): SharedRoom {
@@ -2920,7 +2961,7 @@ function sanitizeSharedRoom(raw: CloudSharedWeek): SharedRoom {
   for (const uid of memberUids) {
     if (!roles[uid]) roles[uid] = 'viewer';
     if (!members[uid]) {
-      members[uid] = { uid, role: roles[uid], name: 'Google kullanıcısı', email: '', photo: '', joinedAt: 0 };
+      members[uid] = { uid, role: roles[uid], name: t('profile.defaultName'), email: '', photo: '', joinedAt: 0 };
     }
   }
   return {
@@ -2977,7 +3018,7 @@ function commitSharedRoomChange(room: SharedRoom): void {
   void mod.updateSharedWeekCells(room.id, cloneCells(room.cells), stamp, room.updatedBy).catch((error: unknown) => {
     sharedWriteError = friendlyShareError(error);
     updateSaveState();
-    toast('Paylaşımlı hafta kaydedilemedi. Bağlantını kontrol edip tekrar dene.');
+    toast(t('share.toast.writeFailed'));
   });
 }
 
@@ -3027,7 +3068,7 @@ function startSharedSubscription(uid: string): void {
     },
     () => {
       if (activeUid !== uid) return;
-      sharedLoadError = 'Paylaşımlı haftalar şu anda yüklenemedi.';
+      sharedLoadError = t('share.loadError');
       handleSharedRoomsChanged();
       scheduleSharedRetry(uid);
     },
@@ -3065,7 +3106,7 @@ function resetSharedBoardSelection(closeEditor: boolean): void {
   lastTap = null;
   cancelPreview();
   if (endMenuOpen) closeEndMenu(false);
-  draft = { title: '', cat: lastCategory };
+  draft = { title: '', cat: lastCategory, note: '' };
   if (closeEditor) renderEditor();
 }
 
@@ -3087,7 +3128,7 @@ function handleSharedRoomsChanged(): void {
     renamingShareId = null;
     recentlyJoined = null;
     resetSharedBoardSelection(true);
-    toast('Bu paylaşımdan çıkarıldın ya da paylaşım silindi.');
+    toast(t('share.toast.removed'));
   }
   if (renamingShareId && renamingShareId !== activeShareId) renamingShareId = null;
 
@@ -3103,7 +3144,6 @@ function handleSharedRoomsChanged(): void {
 function applySharedLayout(): void {
   if (!IS_SHARED_PAGE) return;
   sharedHub.hidden = false;
-  plannerPageHead.hidden = true;
 
   const room = activeSharedRoom();
   const hasRoom = Boolean(room);
@@ -3113,7 +3153,9 @@ function applySharedLayout(): void {
   boardToolbar.hidden = !hasRoom;
   boardFrame.hidden = !hasRoom;
   summarySection.hidden = !hasRoom;
-  boardEyebrow.textContent = hasRoom ? (room && roomIsBlank(room) ? 'Paylaşımlı genel hafta' : 'Paylaşımlı hafta') : 'Haftalık tahta';
+  boardEyebrow.textContent = hasRoom
+    ? t(room && roomIsBlank(room) ? 'board.eyebrow.blank' : 'board.eyebrow.shared')
+    : t('board.eyebrow.personal');
 
   if (room) {
     const editable = canEditActiveShared();
@@ -3145,7 +3187,7 @@ function renderActiveSharedBoard(options: { initial?: boolean } = {}): void {
   const editable = canEditActiveShared();
   if (!editable && selection) {
     resetSharedBoardSelection(false);
-    toast('Bu haftada artık yalnızca görüntüleme iznin var.');
+    toast(t('share.toast.roleChangedToViewer'));
   }
 
   applySharedLayout();
@@ -3211,28 +3253,28 @@ function friendlyShareError(error: unknown): string {
       : '';
   switch (code) {
     case 'auth/required':
-      return 'Paylaşımlı haftalar için Google ile giriş yapmalısın.';
+      return t('share.toast.loginNeeded');
     case 'share/not-found':
-      return 'Bu bağlantı geçersiz ya da paylaşım silinmiş.';
+      return t('share.err.notFound');
     case 'share/link-disabled':
-      return 'Bu bağlantı yeni katılımlara kapatılmış.';
+      return t('share.err.linkDisabled');
     case 'permission-denied':
     case 'not-found':
-      return 'Bu bağlantı geçersiz ya da yeni katılımlara kapatılmış.';
+      return t('share.err.invalid');
     case 'unavailable':
     case 'auth/network-request-failed':
-      return 'İnternet bağlantısı kurulamadı. Lütfen tekrar dene.';
+      return t('share.err.network');
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
-      return 'Giriş iptal edildi.';
+      return t('auth.err.popupClosed');
     case 'auth/popup-blocked':
-      return 'Açılır pencere engellendi. Tarayıcı izinlerini kontrol et.';
+      return t('auth.err.popupBlocked');
     case 'auth/unauthorized-domain':
-      return 'Bu alan adı Google girişi için yetkili değil.';
+      return t('auth.err.unauthorized');
     default: {
       const message = error instanceof Error ? error.message : '';
-      if (message.includes('yapılandırması eksik')) return 'Google girişi bu derlemede yapılandırılmamış.';
-      return 'Paylaşım işlemi tamamlanamadı. Lütfen tekrar dene.';
+      if (message.includes('yapılandırması eksik')) return t('auth.err.config');
+      return t('share.err.generic');
     }
   }
 }
@@ -3244,29 +3286,25 @@ function shareRoleFor(room: SharedRoom): ShareRole {
 }
 
 function roleShortLabel(role: ShareRole): string {
-  if (role === 'owner') return 'Sahip';
-  if (role === 'editor') return 'Düzenleyen';
-  return 'Görüntüleyen';
+  return t(`share.role.${role}`);
 }
 
 function roleLongLabel(role: ShareRole): string {
-  if (role === 'owner') return 'Sahibisin';
-  if (role === 'editor') return 'Düzenleyebilirsin';
-  return 'Salt görüntüleme';
+  return t(`share.roleLong.${role}`);
 }
 
 function memberDisplayName(room: SharedRoom, uid: string): string {
   const member = room.members[uid];
   if (member?.name) return member.name;
   if (uid === authUser?.uid) return authUser.name;
-  return 'Google kullanıcısı';
+  return t('profile.defaultName');
 }
 
 function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return 'G';
   const letters = words.slice(0, 2).map((word) => Array.from(word)[0] ?? '');
-  return letters.join('').toLocaleUpperCase('tr-TR');
+  return letters.join('').toLocaleUpperCase(getLocale());
 }
 
 function memberAvatarHtml(room: SharedRoom, uid: string): string {
@@ -3308,7 +3346,7 @@ async function copyTextToClipboard(text: string, inputId: string): Promise<boole
 
 async function copyShareLink(shareId: string, notify: boolean): Promise<void> {
   const ok = await copyTextToClipboard(buildShareLink(shareId), 'shareLinkInput');
-  if (notify) toast(ok ? 'Bağlantı kopyalandı.' : 'Bağlantıyı kopyalamak için elle seçip kopyala.');
+  if (notify) toast(ok ? t('share.link.copied') : t('share.link.copyManual'));
 }
 
 function datedWeekOptions(): { key: string; label: string }[] {
@@ -3330,7 +3368,11 @@ function datedWeekOptions(): { key: string; label: string }[] {
     const count = Object.keys(cellsOf(key)).length;
     return {
       key,
-      label: `${isoWeekNumber(monday)}. Hafta · ${formatWeekRange(monday)}${count > 0 ? ` · ${count} saat` : ' · boş'}`,
+      label: t('share.weeksOption', {
+        week: weekLabel(isoWeekNumber(monday)),
+        range: formatWeekRange(monday),
+        extra: count > 0 ? t('share.weekCount', { count }) : t('share.weekEmpty'),
+      }),
     };
   });
 }
@@ -3350,23 +3392,21 @@ function syncShareCreateForm(): void {
   if (blank) shareTitleInput.value = createTitleDraft;
   const perm = sharePermFromForm();
   if (blank) {
-    shareCreateNote.textContent = 'Boş hafta, Hafta Tahtam’daki kişisel planlardan ayrıdır; adını sonradan da değiştirebilirsin.';
-  } else if (perm === 'editor') {
-    shareCreateNote.textContent = 'Seçilen haftanın bir kopyası paylaşılır; bağlantıyı açanlar düzenleyebilir. Hafta Tahtam’daki kişisel planın ayrı kalır.';
+    shareCreateNote.textContent = t('share.create.note.blank');
   } else {
-    shareCreateNote.textContent = 'Seçilen haftanın bir kopyası paylaşılır; bağlantıyı açanlar yalnızca görüntüler. Hafta Tahtam’daki kişisel planın ayrı kalır.';
+    shareCreateNote.textContent = t(perm === 'editor' ? 'share.create.note.editor' : 'share.create.note.viewer');
   }
 }
 
 function openCreateShareDialog(): void {
   if (!activeUid || !authUser) {
-    toast('Paylaşım oluşturmak için Google ile giriş yap.');
+    toast(t('share.toast.loginNeeded'));
     return;
   }
   if (createShareBusy) return;
-  createTitleDraft = DEFAULT_BLANK_TITLE;
+  createTitleDraft = t('share.defaultBlankTitle');
   const dated = datedWeekOptions();
-  shareWeekSelect.innerHTML = `<option value="${BLANK_WEEK_VALUE}">Boş hafta · tarihsiz genel düzen</option>${dated
+  shareWeekSelect.innerHTML = `<option value="${BLANK_WEEK_VALUE}">${escapeHtml(t('share.blankOption'))}</option>${dated
     .map((option) => `<option value="${escapeHtml(option.key)}">${escapeHtml(option.label)}</option>`)
     .join('')}`;
   const nowKey = currentWeekKey();
@@ -3374,7 +3414,7 @@ function openCreateShareDialog(): void {
   const editorRadio = shareCreateForm.querySelector<HTMLInputElement>('input[name="sharePermission"][value="editor"]');
   if (editorRadio) editorRadio.checked = true;
   shareCreateSubmit.disabled = false;
-  shareCreateSubmit.textContent = 'Bağlantı oluştur';
+  shareCreateSubmit.textContent = t('share.create.submit');
   syncShareCreateForm();
   openDialog(shareCreateDialog);
 }
@@ -3382,7 +3422,7 @@ function openCreateShareDialog(): void {
 async function createShareFromForm(): Promise<void> {
   if (!IS_SHARED_PAGE || createShareBusy) return;
   if (!authUser || !activeUid) {
-    toast('Paylaşım oluşturmak için Google ile giriş yap.');
+    toast(t('share.toast.loginNeeded'));
     return;
   }
 
@@ -3391,28 +3431,28 @@ async function createShareFromForm(): Promise<void> {
   const weekKeyChoice = blank ? '' : selectionValue;
   const perm = sharePermFromForm();
   const title = blank
-    ? createTitleDraft.trim().slice(0, 60) || DEFAULT_BLANK_TITLE
-    : `${isoWeekNumber(parseKey(weekKeyChoice))}. Hafta`;
+    ? createTitleDraft.trim().slice(0, 60) || t('share.defaultBlankTitle')
+    : weekLabel(isoWeekNumber(parseKey(weekKeyChoice)));
 
   if (!blank) {
     const existing = ownedRoomsForWeek(weekKeyChoice)[0];
     if (existing) {
       closeDialog(shareCreateDialog);
       selectSharedWeek(existing.id);
-      toast('Bu hafta zaten paylaşılıyor; mevcut bağlantıyı kullanabilirsin.');
+      toast(t('share.toast.alreadyShared'));
       return;
     }
   }
 
   const mod = await ensureCloudModule().catch(() => null);
   if (!mod) {
-    toast('Bulut bağlantısı kurulamadı. İnternetini kontrol et.');
+    toast(t('share.err.network'));
     return;
   }
 
   createShareBusy = true;
   shareCreateSubmit.disabled = true;
-  shareCreateSubmit.textContent = 'Oluşturuluyor…';
+  shareCreateSubmit.textContent = t('share.create.creating');
   try {
     // Kopyalama yalnızca burada, oluşturma anında yapılır; sonrasında iki hafta tamamen bağımsızdır.
     const raw = await mod.createSharedWeek({
@@ -3424,17 +3464,17 @@ async function createShareFromForm(): Promise<void> {
     });
     createShareBusy = false;
     shareCreateSubmit.disabled = false;
-    shareCreateSubmit.textContent = 'Bağlantı oluştur';
+    shareCreateSubmit.textContent = t('share.create.submit');
     if (!activeUid) return;
     closeDialog(shareCreateDialog);
     const room = sanitizeSharedRoom(raw);
     openJoinedSharedRoom(room);
     const copied = await copyTextToClipboard(buildShareLink(room.id), 'shareLinkInput');
-    toast(copied ? 'Paylaşım oluşturuldu · bağlantı kopyalandı.' : 'Paylaşım oluşturuldu · bağlantıyı aşağıdan kopyalayabilirsin.');
+    toast(copied ? t('share.toast.copiedCreated') : t('share.toast.createdManual'));
   } catch (error) {
     createShareBusy = false;
     shareCreateSubmit.disabled = false;
-    shareCreateSubmit.textContent = 'Bağlantı oluştur';
+    shareCreateSubmit.textContent = t('share.create.submit');
     toast(friendlyShareError(error));
   }
 }
@@ -3456,7 +3496,7 @@ function renderSharedHub(): void {
   openCreateShareBtn.hidden = !signedIn;
 
   if (!authResolved && !activeUid && !sharedLoaded && !sharedLoadError) {
-    sharedList.innerHTML = `<div class="shared-state shared-state-plain"><p>Paylaşımlı haftalar hazırlanıyor…</p></div>`;
+    sharedList.innerHTML = `<div class="shared-state shared-state-plain"><p>${escapeHtml(t('share.loading'))}</p></div>`;
     sharedDetail.hidden = true;
     sharedDetail.innerHTML = '';
     return;
@@ -3466,11 +3506,11 @@ function renderSharedHub(): void {
     sharedList.innerHTML = `<div class="shared-state shared-state-guest">
       <span class="shared-state-icon" aria-hidden="true"><svg><use href="#i-users"></use></svg></span>
       <div class="shared-state-copy">
-        <b>Paylaşımlı haftalar için giriş yap</b>
-        <p>Paylaşım oluşturmak, sana gelen bağlantıları açmak ve birlikte planladığınız haftaları görmek için Google hesabınla giriş yap.</p>
+        <b>${escapeHtml(t('share.guest.title'))}</b>
+        <p>${escapeHtml(t('share.guest.text'))}</p>
       </div>
       <button class="btn btn-ink" type="button" data-shared-action="signin">
-        <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg><span>Google ile giriş yap</span>
+        <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg><span>${escapeHtml(t('share.guest.cta'))}</span>
       </button>
     </div>`;
     sharedDetail.hidden = true;
@@ -3480,8 +3520,8 @@ function renderSharedHub(): void {
 
   if (sharedLoadError && !sharedLoaded) {
     sharedList.innerHTML = `<div class="shared-state shared-state-plain shared-state-error">
-      <div class="shared-state-copy"><b>${escapeHtml(sharedLoadError)}</b><p>İnternet bağlantını kontrol edip tekrar dene.</p></div>
-      <button class="btn btn-ghost" type="button" data-shared-action="retry-shared">Tekrar dene</button>
+      <div class="shared-state-copy"><b>${escapeHtml(t('share.loadError'))}</b></div>
+      <button class="btn btn-ghost" type="button" data-shared-action="retry-shared">${escapeHtml(t('share.retry'))}</button>
     </div>`;
     sharedDetail.hidden = true;
     sharedDetail.innerHTML = '';
@@ -3495,35 +3535,35 @@ function renderSharedHub(): void {
       ? `<div class="shared-state shared-state-empty">
           <span class="shared-state-icon" aria-hidden="true"><svg><use href="#i-link"></use></svg></span>
           <div class="shared-state-copy">
-            <b>Henüz paylaşımlı haftan yok</b>
-            <p>Yeni bir hafta paylaş ya da sana gelen bağlantıyı aç. Paylaşımlar Hafta Tahtam’daki kişisel planından ayrıdır.</p>
+            <b>${escapeHtml(t('share.empty.title'))}</b>
+            <p>${escapeHtml(t('share.empty.text'))}</p>
           </div>
           <button class="btn btn-ghost" type="button" data-shared-action="open-create">
-            <svg aria-hidden="true"><use href="#i-plus"></use></svg><span>Yeni paylaşım</span>
+            <svg aria-hidden="true"><use href="#i-plus"></use></svg><span>${escapeHtml(t('share.new'))}</span>
           </button>
         </div>`
-      : `<div class="shared-state shared-state-plain"><p>Paylaşımlı haftalar getiriliyor…</p></div>`;
+      : `<div class="shared-state shared-state-plain"><p>${escapeHtml(t('share.loading'))}</p></div>`;
   } else {
     sharedList.innerHTML = rooms
       .map((item) => {
         const role = shareRoleFor(item);
         const active = item.id === activeShareId;
-        const sub = item.weekKey ? formatWeekRange(parseKey(item.weekKey)) : 'Tarihsiz genel hafta';
+        const sub = item.weekKey ? formatWeekRange(parseKey(item.weekKey)) : t('share.blankSub');
         const ownerName = memberDisplayName(item, item.ownerUid);
         const hours = Object.keys(item.cells).length;
         return `<button type="button" class="share-card tone-${sharedCardTone(item.id)}${active ? ' is-active' : ''}" data-share-id="${escapeHtml(item.id)}" aria-pressed="${active}">
           <span class="share-card-head">
             <span class="share-card-title">${escapeHtml(shareDisplayTitle(item))}</span>
-            <span class="role-pill role-${role}">${roleShortLabel(role)}</span>
+            <span class="role-pill role-${role}">${escapeHtml(roleShortLabel(role))}</span>
           </span>
           <span class="share-card-sub">${escapeHtml(sub)}</span>
           <span class="share-card-foot">
             <span class="share-card-meta">
               ${role === 'owner' ? '' : `<span class="share-owner">${escapeHtml(ownerName)}</span>`}
-              <span><svg aria-hidden="true"><use href="#i-users"></use></svg>${item.memberUids.length} kişi</span>
-              <span>${hours} saat</span>
+              <span><svg aria-hidden="true"><use href="#i-users"></use></svg>${escapeHtml(t(item.memberUids.length === 1 ? 'people.one' : 'share.people', { count: item.memberUids.length }))}</span>
+              <span>${escapeHtml(t('share.weekHoursShort', { count: hours }))}</span>
             </span>
-            <span class="share-live"><i aria-hidden="true"></i>Canlı</span>
+            <span class="share-live"><i aria-hidden="true"></i>${escapeHtml(t('share.live'))}</span>
           </span>
         </button>`;
       })
@@ -3545,43 +3585,42 @@ function renderSharedDetail(room: SharedRoom): void {
   const link = buildShareLink(room.id);
   const ownerName = memberDisplayName(room, room.ownerUid);
   const title = shareDisplayTitle(room);
-  const sub = monday ? formatWeekRange(monday) : 'Tarihsiz genel hafta';
+  const sub = monday ? formatWeekRange(monday) : t('share.blankSub');
   const renaming = renamingShareId === room.id;
-  const blank = roomIsBlank(room);
 
   const linkNote = !room.linkEnabled
-    ? 'Bağlantı yeni katılımlara kapalı.'
+    ? t('share.link.note.off')
     : room.linkRole === 'editor'
-      ? 'Bağlantıyı açanlar düzenleyebilir.'
-      : 'Bağlantıyı açanlar yalnızca görüntüleyebilir.';
+      ? t('share.link.note.editor')
+      : t('share.link.note.viewer');
 
   const linkControl = room.linkEnabled || isOwner
     ? `<div class="sd-link-row">
-        <input class="sd-link-input" id="shareLinkInput" type="text" readonly value="${escapeHtml(link)}" aria-label="Paylaşım bağlantısı" spellcheck="false" />
-        <button class="btn btn-ink sd-copy-btn" type="button" data-shared-action="copy" aria-label="Bağlantıyı kopyala">
-          <svg aria-hidden="true"><use href="#i-copy"></use></svg><span>Kopyala</span>
+        <input class="sd-link-input" id="shareLinkInput" type="text" readonly value="${escapeHtml(link)}" aria-label="${escapeHtml(t('share.link.aria'))}" spellcheck="false" />
+        <button class="btn btn-ink sd-copy-btn" type="button" data-shared-action="copy" aria-label="${escapeHtml(t('share.link.copyAria'))}">
+          <svg aria-hidden="true"><use href="#i-copy"></use></svg><span>${escapeHtml(t('share.link.copy'))}</span>
         </button>
       </div>`
-    : `<p class="sd-link-off">${linkNote}</p>`;
+    : `<p class="sd-link-off">${escapeHtml(linkNote)}</p>`;
 
   const settingsCol = isOwner
     ? `<div class="sd-col sd-col-settings">
-        <span class="sd-label">Bağlantıyı açanlar</span>
+        <span class="sd-label">${escapeHtml(t('share.settings.label'))}</span>
         <div class="sd-setting-line">
-          <div class="sd-seg" role="group" aria-label="Bağlantıyı açanların izni">
-            <button type="button" class="sd-seg-btn${room.linkRole === 'viewer' ? ' is-active' : ''}" data-link-role="viewer" aria-pressed="${room.linkRole === 'viewer'}"><svg aria-hidden="true"><use href="#i-eye"></use></svg>Görüntüleme</button>
-            <button type="button" class="sd-seg-btn${room.linkRole === 'editor' ? ' is-active' : ''}" data-link-role="editor" aria-pressed="${room.linkRole === 'editor'}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg>Düzenleme</button>
+          <div class="sd-seg" role="group" aria-label="${escapeHtml(t('share.settings.groupAria'))}">
+            <button type="button" class="sd-seg-btn${room.linkRole === 'viewer' ? ' is-active' : ''}" data-link-role="viewer" aria-pressed="${room.linkRole === 'viewer'}"><svg aria-hidden="true"><use href="#i-eye"></use></svg>${escapeHtml(t('share.settings.view'))}</button>
+            <button type="button" class="sd-seg-btn${room.linkRole === 'editor' ? ' is-active' : ''}" data-link-role="editor" aria-pressed="${room.linkRole === 'editor'}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg>${escapeHtml(t('share.settings.edit'))}</button>
           </div>
-          <button type="button" class="sd-text-btn" data-link-toggle>${room.linkEnabled ? 'Bağlantıyı kapat' : 'Bağlantıyı aç'}</button>
+          <button type="button" class="sd-text-btn" data-link-toggle>${escapeHtml(t(room.linkEnabled ? 'share.link.turnOff' : 'share.link.turnOn'))}</button>
         </div>
-        <p class="sd-link-note${room.linkEnabled ? '' : ' is-off'}">${linkNote}</p>
+        <p class="sd-link-note${room.linkEnabled ? '' : ' is-off'}">${escapeHtml(linkNote)}</p>
       </div>`
     : '';
 
   const ordered = [...room.memberUids].sort((a, b) => {
     if (a === room.ownerUid) return -1;
     if (b === room.ownerUid) return 1;
-    return memberDisplayName(room, a).localeCompare(memberDisplayName(room, b), 'tr');
+    return memberDisplayName(room, a).localeCompare(memberDisplayName(room, b), getLocale());
   });
 
   const membersHtml = ordered
@@ -3589,14 +3628,14 @@ function renderSharedDetail(room: SharedRoom): void {
       const role = room.roles[uid] ?? 'viewer';
       const name = memberDisplayName(room, uid);
       const isMe = uid === activeUid;
-      const nameHtml = `<span class="sd-member-name">${escapeHtml(name)}${isMe ? ' <em>(sen)</em>' : ''}</span>`;
-      let control = `<span class="sd-member-role-static">${role === 'owner' ? 'Sahip' : roleShortLabel(role)}</span>`;
+      const nameHtml = `<span class="sd-member-name">${escapeHtml(name)}${isMe ? ` <em>${escapeHtml(t('share.you'))}</em>` : ''}</span>`;
+      let control = `<span class="sd-member-role-static">${escapeHtml(role === 'owner' ? t('share.people.owner') : roleShortLabel(role))}</span>`;
       if (isOwner && uid !== room.ownerUid) {
-        control = `<select class="sd-member-role" data-member-role="${escapeHtml(uid)}" aria-label="${escapeHtml(name)} için izin">
-            <option value="editor"${role === 'editor' ? ' selected' : ''}>Düzenleyebilir</option>
-            <option value="viewer"${role === 'viewer' ? ' selected' : ''}>Görüntüler</option>
+        control = `<select class="sd-member-role" data-member-role="${escapeHtml(uid)}" aria-label="${escapeHtml(t('share.people.memberRoleAria', { name }))}">
+            <option value="editor"${role === 'editor' ? ' selected' : ''}>${escapeHtml(t('share.people.canEdit'))}</option>
+            <option value="viewer"${role === 'viewer' ? ' selected' : ''}>${escapeHtml(t('share.people.canView'))}</option>
           </select>
-          <button type="button" class="sd-remove" data-remove-member="${escapeHtml(uid)}" aria-label="${escapeHtml(name)} adlı kişiyi paylaşımdan çıkar" title="Paylaşımdan çıkar">
+          <button type="button" class="sd-remove" data-remove-member="${escapeHtml(uid)}" aria-label="${escapeHtml(t('share.people.removeAria', { name }))}" title="${escapeHtml(t('share.people.removeTitle'))}">
             <svg aria-hidden="true"><use href="#i-close"></use></svg>
           </button>`;
       }
@@ -3606,14 +3645,14 @@ function renderSharedDetail(room: SharedRoom): void {
 
   const titleBlock = renaming
     ? `<div class="sd-rename">
-        <label class="sr-only" for="shareRenameInput">Haftanın adı</label>
+        <label class="sr-only" for="shareRenameInput">${escapeHtml(t('share.rename.inputAria'))}</label>
         <input id="shareRenameInput" type="text" maxlength="60" value="${escapeHtml(renameDraft)}" autocomplete="off" />
-        <button type="button" class="btn btn-ink btn-xs" data-shared-action="save-title">Kaydet</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-shared-action="cancel-title">Vazgeç</button>
+        <button type="button" class="btn btn-ink btn-xs" data-shared-action="save-title">${escapeHtml(t('share.rename.save'))}</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-shared-action="cancel-title">${escapeHtml(t('share.rename.cancel'))}</button>
       </div>`
     : `<div class="sd-titleline">
         <h2 class="sd-title">${escapeHtml(title)}</h2>
-        ${isOwner ? `<button type="button" class="sd-icon-btn" data-shared-action="rename-share" aria-label="Haftanın adını değiştir" title="Adını değiştir"><svg aria-hidden="true"><use href="#i-pencil"></use></svg></button>` : ''}
+        ${isOwner ? `<button type="button" class="sd-icon-btn" data-shared-action="rename-share" aria-label="${escapeHtml(t('share.rename.button'))}" title="${escapeHtml(t('share.rename.button'))}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg></button>` : ''}
       </div>`;
 
   sharedDetail.hidden = false;
@@ -3624,25 +3663,24 @@ function renderSharedDetail(room: SharedRoom): void {
         <p class="sd-sub">
           <span>${escapeHtml(sub)}</span>
           <span class="sd-dot" aria-hidden="true">·</span>
-          <span class="sd-role-text role-${myRole}">${roleLongLabel(myRole)}</span>
-          ${isOwner ? '' : `<span class="sd-dot" aria-hidden="true">·</span><span>Sahibi: ${escapeHtml(ownerName)}</span>`}
-          ${blank ? '<span class="sd-dot" aria-hidden="true">·</span><span>Boş hafta</span>' : ''}
+          <span class="sd-role-text role-${myRole}">${escapeHtml(roleLongLabel(myRole))}</span>
+          ${isOwner ? '' : `<span class="sd-dot" aria-hidden="true">·</span><span>${escapeHtml(t('share.ownerLabel', { name: ownerName }))}</span>`}
         </p>
       </div>
       <div class="sd-head-right">
-        <span class="sd-live"><i aria-hidden="true"></i>Canlı bağlı</span>
-        ${isOwner ? `<button type="button" class="sd-delete-btn" data-shared-action="delete-share"><svg aria-hidden="true"><use href="#i-trash"></use></svg>Paylaşımı sil</button>` : ''}
+        <span class="sd-live"><i aria-hidden="true"></i>${escapeHtml(t('share.liveConnected'))}</span>
+        ${isOwner ? `<button type="button" class="sd-delete-btn" data-shared-action="delete-share"><svg aria-hidden="true"><use href="#i-trash"></use></svg>${escapeHtml(t('share.delete.button'))}</button>` : ''}
       </div>
     </div>
     <div class="sd-row sd-row-link${isOwner ? '' : ' sd-row-single'}">
       <div class="sd-col">
-        <span class="sd-label">Davet bağlantısı</span>
+        <span class="sd-label">${escapeHtml(t('share.link.label'))}</span>
         ${linkControl}
       </div>
       ${settingsCol}
     </div>
     <div class="sd-row sd-row-people">
-      <span class="sd-label">Kişiler <span class="sd-count">${room.memberUids.length}</span></span>
+      <span class="sd-label">${escapeHtml(t('share.people.label'))} <span class="sd-count">${room.memberUids.length}</span></span>
       <div class="sd-members">${membersHtml}</div>
     </div>`;
 }
@@ -3696,7 +3734,7 @@ async function consumePendingShare(): Promise<void> {
     if (!activeUid) return;
     const room = sanitizeSharedRoom(result.week);
     openJoinedSharedRoom(room);
-    toast(result.joined ? 'Paylaşımlı haftaya katıldın.' : 'Paylaşımlı hafta açıldı.');
+    toast(result.joined ? t('share.toast.joined') : t('share.toast.opened'));
   } catch (error) {
     renderSharedHub();
     applySharedLayout();
@@ -3731,7 +3769,7 @@ async function saveActiveShareTitle(): Promise<void> {
   if (!room || room.ownerUid !== activeUid) return;
   const title = renameDraft.replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!title) {
-    toast('Haftanın adı boş olamaz.');
+    toast(t('share.rename.empty'));
     return;
   }
   if (room.title === title) {
@@ -3740,7 +3778,7 @@ async function saveActiveShareTitle(): Promise<void> {
     return;
   }
   if (!mod) {
-    toast('Bulut bağlantısı kurulamadı. İnternetini kontrol et.');
+    toast(t('share.err.network'));
     return;
   }
   const previous = room.title;
@@ -3750,7 +3788,7 @@ async function saveActiveShareTitle(): Promise<void> {
   renderWeekHeader();
   try {
     await mod.updateShareTitle(room.id, title);
-    toast('Haftanın adı güncellendi.');
+    toast(t('share.rename.done'));
   } catch (error) {
     room.title = previous;
     renderSharedHub();
@@ -3763,12 +3801,12 @@ function confirmDeleteActiveShare(): void {
   const room = activeSharedRoom();
   if (!room || room.ownerUid !== activeUid) return;
   const title = shareDisplayTitle(room);
-  const sub = room.weekKey ? formatWeekRange(parseKey(room.weekKey)) : 'Tarihsiz genel hafta';
+  const sub = room.weekKey ? formatWeekRange(parseKey(room.weekKey)) : t('share.blankSub');
   openConfirm({
-    eyebrow: 'Paylaşımı sil',
-    title: 'Bu paylaşımı sil',
-    text: `“${title}” (${sub}) bağlantısı ve ortak çalışma alanı silinecek. Bağlantıyı açan diğer kişiler bu haftayı artık göremez. Hafta Tahtam’daki kişisel planın bundan etkilenmez.`,
-    confirmLabel: 'Paylaşımı sil',
+    eyebrow: t('share.delete.eyebrow'),
+    title: t('share.delete.title'),
+    text: t('share.delete.text', { title, sub }),
+    confirmLabel: t('share.delete.confirm'),
     onConfirm: deleteActiveShare,
   });
 }
@@ -3788,7 +3826,7 @@ async function deleteActiveShare(): Promise<void> {
     applySharedLayout();
     updateSharedCountBadge();
     updateSaveState();
-    toast('Paylaşım silindi. Haftan Tahtam’daki kişisel planın yerinde.');
+    toast(t('share.delete.done'));
   } catch (error) {
     toast(friendlyShareError(error));
   }
@@ -3805,7 +3843,7 @@ async function setActiveShareLinkRole(value: string | undefined): Promise<void> 
   renderSharedHub();
   try {
     await mod.updateShareLinkSettings(room.id, { linkRole: next });
-    toast(next === 'editor' ? 'Bağlantıyı açanlar artık düzenleyebilir.' : 'Bağlantıyı açanlar artık yalnızca görüntüler.');
+    toast(t(next === 'editor' ? 'share.toast.linkEditor' : 'share.toast.linkViewer'));
   } catch (error) {
     room.linkRole = previous;
     renderSharedHub();
@@ -3822,7 +3860,7 @@ async function toggleActiveShareLink(): Promise<void> {
   renderSharedHub();
   try {
     await mod.updateShareLinkSettings(room.id, { linkEnabled: room.linkEnabled });
-    toast(room.linkEnabled ? 'Bağlantı yeniden açıldı.' : 'Bağlantı yeni katılımlara kapatıldı.');
+    toast(t(room.linkEnabled ? 'share.toast.linkOpened' : 'share.toast.linkClosed'));
   } catch (error) {
     room.linkEnabled = previous;
     renderSharedHub();
@@ -3844,7 +3882,7 @@ async function setActiveShareMemberRole(uid: string, role: ShareLinkRole): Promi
   renderSharedHub();
   try {
     await mod.updateShareMemberRole(room.id, uid, role);
-    toast(`${memberDisplayName(room, uid)} için izin ${role === 'editor' ? 'düzenleme' : 'görüntüleme'} olarak güncellendi.`);
+    toast(t(role === 'editor' ? 'share.toast.memberEditor' : 'share.toast.memberViewer', { name: memberDisplayName(room, uid) }));
   } catch (error) {
     room.roles[uid] = previousRole;
     if (room.members[uid]) room.members[uid].role = previousRole;
@@ -3869,7 +3907,7 @@ async function removeActiveShareMember(uid: string): Promise<void> {
   renderSharedHub();
   try {
     await mod.removeShareMember(room.id, uid);
-    toast(`${name} paylaşımdan çıkarıldı.`);
+    toast(t('share.toast.memberRemoved', { name }));
   } catch (error) {
     room.members = previousMembers;
     room.roles = previousRoles;
@@ -3897,6 +3935,33 @@ function findFirstEmptySlot(day: number): { day: number; slot: number } {
 /* Başlat                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Dil değiştiğinde tüm dinamik arayüzü geçerli dille yeniden çizer. */
+function refreshLanguage(): void {
+  if (endMenuOpen) closeEndMenu(false);
+  refreshLocaleData();
+  applyI18n(document);
+  yearEl.textContent = String(new Date().getFullYear());
+  buildCategories();
+  buildSuggestions();
+  renderAuthUI();
+  updateMenuMeta();
+
+  if (IS_SHARED_PAGE) {
+    renderSharedHub();
+    if (activeSharedRoom()) renderActiveSharedBoard({ initial: true });
+    else applySharedLayout();
+    updateSaveState();
+    return;
+  }
+
+  // Kişisel sayfa: seçili aralıktaki taslak korunur; yalnızca etiketler ve kategori adları yenilenir.
+  boardEyebrow.textContent = t('board.eyebrow.personal');
+  renderWeekHeader();
+  renderBoard();
+  renderEditor({ live: true });
+  updateSaveState();
+}
+
 function init(): void {
   const loaded = loadStore();
   store = loaded.store;
@@ -3913,6 +3978,8 @@ function init(): void {
   buildCategories();
   buildSuggestions();
   bindEvents();
+  window.addEventListener('weekkit:langchange', refreshLanguage);
+  applyI18n(document);
   yearEl.textContent = String(new Date().getFullYear());
   setActiveNav();
   updateSharedCountBadge();
@@ -3923,36 +3990,48 @@ function init(): void {
     renderSharedHub();
     updateMenuMeta();
 
-    // Paylaşım sayfası açılır açılmaz bulut bağlantısını kur (davet bağlantısı bekliyorsa gecikmesin).
+    // Paylaşım sayfası açılır açılmaz bağlantıyı kur (davet bağlantısı bekliyorsa gecikmesin).
     void ensureCloudModule()
       .then((mod) => mod.preloadGoogleIdentity())
       .catch(() => {
         authResolved = true;
-        sharedLoadError = 'Paylaşımlı haftalar şu anda yüklenemedi.';
+        sharedLoadError = t('share.loadError');
         renderSharedHub();
         applySharedLayout();
         if (pendingShareId) {
           pendingShareId = null;
           clearShareParamFromUrl();
-          toast('Paylaşım bağlantısı şu anda açılamadı. İnternetini kontrol edip tekrar dene.');
+          toast(t('share.err.network'));
         }
       });
 
     if (invalidIncomingShare) {
       clearShareParamFromUrl();
-      window.setTimeout(() => toast('Paylaşım bağlantısı geçersiz.'), 600);
+      window.setTimeout(() => toast(t('share.err.invalid')), 600);
     }
     return;
   }
 
+  boardEyebrow.textContent = t('board.eyebrow.personal');
   renderWeekHeader();
   refreshBoardAndEditor();
   updateSaveState();
   updateMenuMeta();
   scheduleCloudInit();
 
+  if (loginRequested) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('login');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      /* yoksay */
+    }
+    window.setTimeout(() => openAccountPopover(), 450);
+  }
+
   if (loaded.error) {
-    window.setTimeout(() => toast('Kayıtlı veriler okunamadı; boş bir tahtayla başladın.'), 500);
+    window.setTimeout(() => toast(t('toast.corrupt')), 500);
   }
 }
 
