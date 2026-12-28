@@ -6,6 +6,7 @@ import '@fontsource/space-mono/latin-400.css';
 import '@fontsource/space-mono/latin-ext-700.css';
 import '@fontsource/space-mono/latin-700.css';
 import { applyI18n } from './i18n';
+import { renderSiteAccount } from './site-account';
 import './landing.css';
 
 // Paylaşım bağlantıları ana sayfaya düşerse doğrudan shareKit sayfasına taşı.
@@ -19,6 +20,10 @@ if (incomingShare) {
 }
 
 applyI18n(document);
+renderSiteAccount(document);
+window.addEventListener('weekkit:langchange', () => {
+  renderSiteAccount(document);
+});
 
 const toggle = document.getElementById('landingNavToggle') as HTMLButtonElement | null;
 const mobileNav = document.getElementById('landingMobileNav') as HTMLElement | null;

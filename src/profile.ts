@@ -7,8 +7,10 @@ import '@fontsource/space-mono/latin-ext-700.css';
 import '@fontsource/space-mono/latin-700.css';
 import type { CloudUser } from './cloud';
 import { applyI18n, t } from './i18n';
+import { renderSiteAccount } from './site-account';
 import {
   PROFILE_COLORS,
+  cacheAccount,
   loadLocalProfile,
   profileColorValue,
   profileInitial,
@@ -36,6 +38,7 @@ const statusEl = $<HTMLSpanElement>('profileStatus');
 const accountEl = $<HTMLDivElement>('profileAccount');
 
 applyI18n(document);
+renderSiteAccount(document);
 
 const profile: LocalProfile = loadLocalProfile();
 let draftName = profile.name;
@@ -167,6 +170,7 @@ function escapeText(value: string): string {
 function persistProfile(): void {
   saveLocalProfile(profile);
   setStatus(t('profile.saved'));
+  renderSiteAccount(document);
 }
 
 /* ---------- Olaylar ---------- */
@@ -179,6 +183,7 @@ form.addEventListener('submit', (event) => {
   saveLocalProfile(profile);
   setStatus(t('profile.saved'));
   renderPreview();
+  renderSiteAccount(document);
 });
 
 nameInput.addEventListener('input', () => {
@@ -227,6 +232,7 @@ window.addEventListener('weekkit:langchange', () => {
   renderColors();
   renderPreview();
   renderAccount();
+  renderSiteAccount(document);
   statusEl.textContent = '';
 });
 
@@ -246,8 +252,10 @@ void import('./cloud')
     cloudMod = mod;
     await mod.initAuth((user) => {
       cloudUser = user;
+      cacheAccount(user);
       renderPreview();
       renderAccount();
+      renderSiteAccount(document);
     });
     void mod.preloadGoogleIdentity().catch(() => undefined);
   })

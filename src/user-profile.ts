@@ -18,7 +18,45 @@ export const PROFILE_COLORS: { id: string; value: string }[] = [
 ];
 
 const PROFILE_KEY = 'weekkit:profile:v1';
+const ACCOUNT_KEY = 'weekkit:account:v1';
 const DEFAULT_PROFILE: LocalProfile = { name: '', photo: '', color: 'pink' };
+
+/**
+ * Oturum açıkken hesap bilgisinin küçük bir kopyasını saklar.
+ * Ana sayfa ve rehber gibi Firebase yüklemeyen hafif sayfalar başlıkta ad/avatar göstermek için bunu okur.
+ * Giriş yapılmadığında veya çıkışta silinir.
+ */
+export function cacheAccount(user: CloudUser | null): void {
+  try {
+    if (user) {
+      localStorage.setItem(
+        ACCOUNT_KEY,
+        JSON.stringify({ uid: user.uid, name: user.name, email: user.email, photo: user.photo }),
+      );
+    } else {
+      localStorage.removeItem(ACCOUNT_KEY);
+    }
+  } catch {
+    /* storage kapalıysa yoksay */
+  }
+}
+
+export function readCachedAccount(): CloudUser | null {
+  try {
+    const raw = localStorage.getItem(ACCOUNT_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw) as Partial<CloudUser>;
+    if (typeof data.uid !== 'string' || !data.uid) return null;
+    return {
+      uid: data.uid,
+      name: typeof data.name === 'string' ? data.name : '',
+      email: typeof data.email === 'string' ? data.email : '',
+      photo: typeof data.photo === 'string' ? data.photo : '',
+    };
+  } catch {
+    return null;
+  }
+}
 
 export function loadLocalProfile(): LocalProfile {
   try {

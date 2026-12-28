@@ -16,7 +16,7 @@ import type {
 } from './cloud';
 import appShellHtml from './app-shell.html?raw';
 import { applyI18n, getLang, getLocale, localeData, t } from './i18n';
-import { applyLocalProfile } from './user-profile';
+import { applyLocalProfile, cacheAccount } from './user-profile';
 import './style.css';
 import './shared.css';
 
@@ -916,6 +916,7 @@ function handleCloudUser(user: CloudUser | null): void {
   if (!user) {
     const hadUid = Boolean(activeUid);
     authUser = null;
+    cacheAccount(null);
     // Oturum dışarıdan kapandıysa (ör. jeton iptali) bulut işlerini durdur, yerel veriyi koru.
     stopSharedSubscription();
     activeShareId = null;
@@ -947,6 +948,7 @@ function handleCloudUser(user: CloudUser | null): void {
     return;
   }
 
+  cacheAccount(user);
   const resolvedUser = applyLocalProfile(user);
   const sameUser = activeUid === resolvedUser.uid && authUser !== null;
   authUser = resolvedUser;
@@ -1324,6 +1326,7 @@ async function performSignOut(): Promise<void> {
   activeUid = null;
   cloudReadyUid = null;
   authUser = null;
+  cacheAccount(null);
   cloudState = 'local';
   cloudErrorText = '';
   dirtyWeeks.clear();

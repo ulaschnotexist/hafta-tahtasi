@@ -231,6 +231,11 @@ body[data-page] .site-footer {
 }
 
 .account-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  line-height: 1.2;
   text-decoration: none;
 }
 

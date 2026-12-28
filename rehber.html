@@ -28,7 +28,11 @@
             <button type="button" data-lang="en">EN</button>
             <button type="button" data-lang="de">DE</button>
           </div>
-          <a class="site-login-link" href="./planla.html?login=1" data-i18n="home.login">Giriş yap</a>
+          <a class="site-login-link" href="./planla.html?login=1" data-i18n="home.login" data-site-guest>Giriş yap</a>
+          <a class="site-account-chip" href="./profil.html" data-site-account hidden>
+            <span class="site-account-avatar" data-site-account-avatar aria-hidden="true"></span>
+            <span class="site-account-name" data-site-account-name>—</span>
+          </a>
           <a class="btn btn-ink btn-sm site-cta" href="./planla.html" data-i18n="home.cta.primary">weekKit’i aç</a>
           <button class="landing-nav-toggle" id="landingNavToggle" type="button" aria-expanded="false" aria-controls="landingMobileNav" aria-label="Menu" data-i18n-attr="aria-label:menu.button">
             <span class="landing-nav-lines" aria-hidden="true"><i></i><i></i><i></i></span>
@@ -41,7 +45,11 @@
         <a href="./rehber.html" aria-current="page"><b data-i18n="nav.guide">Rehber</b><span data-i18n="home.card.guide">İpuçları ve kısayollar</span></a>
         <div class="landing-mobile-actions">
           <a class="btn btn-ink" href="./planla.html" data-i18n="home.cta.primary">weekKit’i aç</a>
-          <a class="btn btn-ghost" href="./planla.html?login=1" data-i18n="home.login">Giriş yap</a>
+          <a class="btn btn-ghost" href="./planla.html?login=1" data-i18n="home.login" data-site-guest>Giriş yap</a>
+          <a class="btn btn-ghost site-account-mobile" href="./profil.html" data-site-account hidden>
+            <span class="site-account-avatar" data-site-account-avatar aria-hidden="true"></span>
+            <span data-site-account-name>—</span>
+          </a>
         </div>
       </nav>
     </header>
