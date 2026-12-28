@@ -616,6 +616,38 @@ export async function updateShareMemberRole(shareId: string, memberUid: string, 
   });
 }
 
+/** Üye: sahibi olmadığı bir paylaşımdan kendi isteğiyle ayrılır (yalnızca kendi kaydını siler). */
+export async function leaveSharedWeek(shareId: string): Promise<void> {
+  const services = ensureServices();
+  const uid = services.auth.currentUser?.uid;
+  if (!uid) {
+    throw Object.assign(new Error('Paylaşımdan ayrılmak için giriş yapmalısın.'), { code: 'auth/required' });
+  }
+  const ref = doc(services.db, 'sharedWeeks', shareId);
+  await runTransaction(services.db, async (transaction) => {
+    const snap = await transaction.get(ref);
+    if (!snap.exists()) return;
+    const raw = snap.data() as Record<string, unknown>;
+    if (raw.ownerUid === uid) {
+      throw Object.assign(new Error('Sahip paylaşımdan ayrılamaz; paylaşımı silebilir.'), { code: 'share/owner-cannot-leave' });
+    }
+    const memberUids = Array.isArray(raw.memberUids)
+      ? raw.memberUids.filter((value): value is string => typeof value === 'string')
+      : [];
+    if (!memberUids.includes(uid)) return;
+    const nextUids = memberUids.filter((value) => value !== uid);
+    const roles = { ...((typeof raw.roles === 'object' && raw.roles !== null ? raw.roles : {}) as Record<string, unknown>) };
+    const members = { ...((typeof raw.members === 'object' && raw.members !== null ? raw.members : {}) as Record<string, unknown>) };
+    delete roles[uid];
+    delete members[uid];
+    if (nextUids.length === 0) {
+      transaction.delete(ref);
+      return;
+    }
+    transaction.update(ref, { memberUids: nextUids, roles, members });
+  });
+}
+
 /** Sahip: bir üyeyi paylaşımdan çıkarır. */
 export async function removeShareMember(shareId: string, memberUid: string): Promise<void> {
   await updateDoc(sharedWeekRef(shareId), {

@@ -95,6 +95,26 @@ service cloud.firestore {
           && data.members[request.auth.uid].photo is string;
       }
 
+      // Üye: sahibi olmadığı paylaşımdan kendi isteğiyle ayrılabilir; yalnızca kendi üyeliği silinir.
+      function isSelfLeave(data) {
+        return isSignedIn()
+          && request.auth.uid in memberUids()
+          && request.auth.uid != resource.data.ownerUid
+          && data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberUids', 'roles'])
+          && data.memberUids is list
+          && data.memberUids.size() == memberUids().size() - 1
+          && memberUids().hasAll(data.memberUids)
+          && !(request.auth.uid in data.memberUids)
+          && data.roles is map
+          && data.roles.size() == data.memberUids.size()
+          && data.roles.keys().hasOnly(data.memberUids)
+          && data.roles.diff(resource.data.roles).affectedKeys().hasOnly([request.auth.uid])
+          && data.members is map
+          && data.members.size() == data.memberUids.size()
+          && data.members.keys().hasOnly(data.memberUids)
+          && data.members.diff(resource.data.members).affectedKeys().hasOnly([request.auth.uid]);
+      }
+
       function isOwnerUpdate(data) {
         return validShareShape(data)
           && data.ownerUid == resource.data.ownerUid
@@ -159,6 +179,7 @@ service cloud.firestore {
         (request.auth.uid == resource.data.ownerUid && myRole() == 'owner' && isOwnerUpdate(request.resource.data))
         || isEditorCellsUpdate(request.resource.data)
         || isSelfJoin(request.resource.data)
+        || isSelfLeave(request.resource.data)
       );
 
       allow delete: if isSignedIn() && request.auth.uid == resource.data.ownerUid;

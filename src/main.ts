@@ -3966,6 +3966,8 @@ function bindEvents(): void {
         toggleShareSettings();
       } else if (action === 'delete-share') {
         confirmDeleteActiveShare();
+      } else if (action === 'leave-share') {
+        confirmLeaveActiveShare();
       } else if (action === 'retry-shared') {
         if (activeUid) startSharedSubscription(activeUid);
       }
@@ -5332,7 +5334,9 @@ function renderSharedDetail(room: SharedRoom): void {
         <button type="button" class="sd-settings-btn" id="sdSettingsToggle" data-shared-action="toggle-settings" aria-expanded="${shareSettingsOpen}" aria-controls="sdSettings">
           <svg aria-hidden="true"><use href="#i-settings"></use></svg><span>${escapeHtml(t('share.settings.button'))}</span>
         </button>
-        ${isOwner ? `<button type="button" class="sd-delete-btn" data-shared-action="delete-share"><svg aria-hidden="true"><use href="#i-trash"></use></svg>${escapeHtml(t('share.delete.button'))}</button>` : ''}
+        ${isOwner
+          ? `<button type="button" class="sd-delete-btn" data-shared-action="delete-share"><svg aria-hidden="true"><use href="#i-trash"></use></svg>${escapeHtml(t('share.delete.button'))}</button>`
+          : `<button type="button" class="sd-delete-btn sd-leave-btn" data-shared-action="leave-share"><svg aria-hidden="true"><use href="#i-logout"></use></svg>${escapeHtml(t('share.leave.button'))}</button>`}
       </div>
     </div>
     <div class="sd-settings" id="sdSettings" aria-hidden="${String(!shareSettingsOpen)}"${shareSettingsOpen ? '' : ' inert'}>
@@ -5552,6 +5556,43 @@ function toggleShareSettings(): void {
   panel.toggleAttribute('inert', !shareSettingsOpen);
   panel.setAttribute('aria-hidden', String(!shareSettingsOpen));
   btn.setAttribute('aria-expanded', String(shareSettingsOpen));
+}
+
+function confirmLeaveActiveShare(): void {
+  const room = activeSharedRoom();
+  if (!room || room.ownerUid === activeUid) return;
+  const title = shareDisplayTitle(room);
+  const sub = room.weekKey ? formatWeekRange(parseKey(room.weekKey)) : t('share.blankSub');
+  openConfirm({
+    eyebrow: t('share.leave.eyebrow'),
+    title: t('share.leave.title'),
+    text: t('share.leave.text', { title, sub }),
+    confirmLabel: t('share.leave.confirm'),
+    onConfirm: leaveActiveShare,
+  });
+}
+
+async function leaveActiveShare(): Promise<void> {
+  const room = activeSharedRoom();
+  const mod = cloudModule;
+  if (!room || !mod || room.ownerUid === activeUid) return;
+  try {
+    await mod.leaveSharedWeek(room.id);
+    delete sharedRooms[room.id];
+    activeShareId = null;
+    recentlyJoined = null;
+    renamingShareId = null;
+    editingCardShareId = null;
+    shareSettingsOpen = false;
+    resetSharedBoardSelection(false);
+    renderSharedHub();
+    applySharedLayout();
+    updateSharedCountBadge();
+    updateSaveState();
+    toast(t('share.leave.done'));
+  } catch (error) {
+    toast(friendlyShareError(error));
+  }
 }
 
 function confirmDeleteActiveShare(): void {
