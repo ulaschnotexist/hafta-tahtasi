@@ -755,6 +755,7 @@ function openAccountPopover(): void {
   accountPop.hidden = false;
   accountBtn.setAttribute('aria-expanded', 'true');
   renderAuthUI();
+  if (cloudModule) void cloudModule.preloadGoogleIdentity();
 }
 
 function closeAccountPopover(returnFocus = false): void {
@@ -782,9 +783,11 @@ function ensureCloudModule(): Promise<CloudModule> {
 
 function scheduleCloudInit(): void {
   const start = (): void => {
-    void ensureCloudModule().catch(() => {
-      /* Çevrimdışıysa site yerel modda çalışmaya devam eder. */
-    });
+    void ensureCloudModule()
+      .then((mod) => mod.preloadGoogleIdentity())
+      .catch(() => {
+        /* Çevrimdışıysa site yerel modda çalışmaya devam eder. */
+      });
   };
   const idleWindow = window as Window & {
     requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
@@ -1134,6 +1137,7 @@ async function startGoogleSignIn(): Promise<void> {
   renderAuthControls();
   try {
     const mod = await ensureCloudModule();
+    await mod.preloadGoogleIdentity();
     await mod.signInWithGoogle();
   } catch (error) {
     explicitSignIn = false;

@@ -74,6 +74,7 @@ public/favicon.svg         Site simgesi
 - Proje: `hafta-tahtasi-a92aa` (“Hafta Tahtasi”)
 - Kimlik doğrulama: Google sağlayıcısı açık; yetkili alan adları `localhost`, `ulaschnotexist.github.io`, `hafta-tahtasi-a92aa.firebaseapp.com`, `hafta-tahtasi-a92aa.web.app`.
 - Giriş akışı: **Google Identity Services** (token modeli, popup) ile alınan Google erişim jetonu, Firebase Auth’ta `signInWithCredential` ile oturuma dönüştürülür. Böylece `firebaseapp.com` yardımcı alan adına veya üçüncü taraf çerezlerine ihtiyaç duyulmaz. OAuth Web istemcisinin yetkili JavaScript kaynakları: `http://localhost`, `http://localhost:5000`, `http://localhost:5173`, `https://hafta-tahtasi-a92aa.firebaseapp.com`, `https://ulaschnotexist.github.io`.
+- Giriş için tarayıcı popup’ına izin vermelidir. Popup engellenirse site “Açılır pencere engellendi” uyarısı gösterir; adres çubuğundaki popup engelleyicisinden bu siteye izin verip tekrar denemek yeterlidir. GIS betiği ve bulut modülü sayfa boşta kaldığında önceden yüklenir; böylece popup tıklama anında beklemeden açılır.
 - Firestore: `eur3` (Avrupa), Native mod, ücretsiz katman.
 - Veri yolu: `users/{uid}/weeks/{YYYY-MM-DD}` → `{ cells: map, updatedAt: timestamp }`.
 - Güvenlik kuralları yalnızca belge sahibinin okuma/yazma/silmesine izin verir; tüm diğer yollar kapalıdır. Kuralları yayınlamak için: `firebase deploy --only firestore:rules`.

@@ -191,6 +191,11 @@ function loadGis(): Promise<void> {
   return gisPromise;
 }
 
+/** GIS betiğini önceden yükler; popup'ın tıklama anında beklemeden açılabilmesi için. */
+export function preloadGoogleIdentity(): Promise<void> {
+  return loadGis().catch(() => undefined);
+}
+
 /**
  * Google ile giriş: GIS token popup'ından alınan access token, Firebase kimlik bilgisine dönüştürülür.
  * Popup doğrudan tıklama işleyicisinden açılır; engellenirse anlaşılır bir hata döner.
