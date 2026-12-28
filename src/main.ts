@@ -2216,6 +2216,77 @@ function noteWordRangeAt(text: string, offset: number): { start: number; end: nu
   return end > start ? { start, end } : null;
 }
 
+/** İmlecin bulunduğu satır/blok içindeki kelimeyi döndürür; boş yeni satırda önceki satırın kelimesine uzanmaz. */
+function noteWordRangeForCaret(range: Range, caretOffset: number): { start: number; end: number } | null {
+  const anchor = noteBoundaryNode(range.startContainer, range.startOffset);
+  const block = noteLeafBlockAtNode(anchor);
+  if (block) {
+    const blockStart = notePointOffset(block, 0);
+    const blockText = block.textContent ?? '';
+    const local = caretOffset - blockStart;
+    if (local >= 0 && local <= blockText.length) {
+      const word = noteWordRangeAt(blockText, local);
+      return word ? { start: blockStart + word.start, end: blockStart + word.end } : null;
+    }
+  }
+  if (anchor === noteEditor) return null;
+  if (anchor instanceof Text && anchor.parentNode === noteEditor) {
+    const base = notePointOffset(anchor, 0);
+    const local = Math.min(range.startOffset, anchor.data.length);
+    const word = noteWordRangeAt(anchor.data, local);
+    return word ? { start: base + word.start, end: base + word.end } : null;
+  }
+  const text = noteEditor.textContent ?? '';
+  return noteWordRangeAt(text, caretOffset);
+}
+
+function noteCaretRangeInBlock(block: HTMLElement, localOffset: number): Range {
+  const range = document.createRange();
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  let n: Node | null;
+  while ((n = walker.nextNode())) texts.push(n as Text);
+  if (!texts.length) {
+    const br = [...block.childNodes].find((c) => c instanceof HTMLElement && c.tagName === 'BR');
+    if (br) {
+      range.setStart(block, [...block.childNodes].indexOf(br));
+      range.collapse(true);
+      return range;
+    }
+    range.selectNodeContents(block);
+    range.collapse(false);
+    return range;
+  }
+  let pos = 0;
+  let node = texts[texts.length - 1];
+  let off = node.data.length;
+  for (const text of texts) {
+    const len = text.data.length;
+    if (localOffset <= pos + len) {
+      node = text;
+      off = Math.max(0, localOffset - pos);
+      break;
+    }
+    pos += len;
+  }
+  range.setStart(node, Math.min(off, node.data.length));
+  range.collapse(true);
+  return range;
+}
+
+function applyNoteSelectionRange(range: Range): void {
+  const sel = window.getSelection();
+  if (sel) {
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  noteSavedRange = range.cloneRange();
+}
+
+function setNoteCaretInBlock(block: HTMLElement, localOffset: number): void {
+  applyNoteSelectionRange(noteCaretRangeInBlock(block, localOffset));
+}
+
 function unwrapNoteElement(el: HTMLElement): void {
   const parent = el.parentNode;
   if (!parent) return;
@@ -2258,61 +2329,82 @@ function pruneEmptyNoteInline(container: Node): void {
   }
 }
 
-/** Zero-width biçim işaretlerini yazı başlayınca temizler; imleç konumunu korur. */
+/** Zero-width biçim işaretlerini, bulundukları metne gerçek harf eklenince temizler; imleç düğümünü korur. */
 function cleanupNoteDomPreserveSelection(): void {
-  const hasZeroWidth = (noteEditor.textContent ?? '').includes(ZERO_WIDTH);
-  let needsPrune = false;
-  if (!hasZeroWidth) {
-    for (const el of noteEditor.querySelectorAll<HTMLElement>(NOTE_INLINE_SELECTOR)) {
-      if (el.tagName === 'SPAN' && !noteSpanHasOnlyColors(el)) { needsPrune = true; break; }
-      if (el.tagName === 'SPAN' && !el.getAttribute('style')) { needsPrune = true; break; }
-      if (el.tagName !== 'SPAN' && el.hasAttribute('style')) { needsPrune = true; break; }
-      if ((el.textContent ?? '').length === 0 && !el.querySelector('br')) { needsPrune = true; break; }
-    }
-    if (!needsPrune) return;
-    pruneEmptyNoteInline(noteEditor);
-    return;
-  }
   const sel = window.getSelection();
-  let offs: { start: number; end: number } | null = null;
+  let live: Range | null = null;
   if (sel && sel.rangeCount > 0) {
     const r = sel.getRangeAt(0);
-    if (r.startContainer === noteEditor || noteEditor.contains(r.startContainer)) offs = rangeToNoteOffsets(r);
+    if (r.startContainer === noteEditor || noteEditor.contains(r.startContainer)) live = r.cloneRange();
   }
-  const hasRealText = (noteEditor.textContent ?? '').replace(new RegExp(ZERO_WIDTH, 'g'), '').length > 0;
-  if (!hasRealText) {
-    pruneEmptyNoteInline(noteEditor);
-    return;
-  }
-  let removedBeforeStart = 0;
-  let removedBeforeEnd = 0;
+  const origSC = live?.startContainer ?? null;
+  const origSO = live?.startOffset ?? 0;
+  const origEC = live?.endContainer ?? null;
+  const origEO = live?.endOffset ?? 0;
+
   const walker = document.createTreeWalker(noteEditor, NodeFilter.SHOW_TEXT);
   let node: Node | null;
-  let pos = 0;
-  const updates: { text: Text; data: string }[] = [];
+  const updates: { text: Text; data: string; removed: number[] }[] = [];
   while ((node = walker.nextNode())) {
     const text = node as Text;
-    const data = text.data;
-    if (data.includes(ZERO_WIDTH)) {
-      for (let i = 0; i < data.length; i++) {
-        if (data[i] !== ZERO_WIDTH) continue;
-        const g = pos + i;
-        if (offs) {
-          if (g < offs.start) removedBeforeStart++;
-          else if (g < offs.end) removedBeforeEnd++;
-        }
-      }
-      updates.push({ text, data: data.replace(new RegExp(ZERO_WIDTH, 'g'), '') });
+    if (!text.data.includes(ZERO_WIDTH)) continue;
+    const real = text.data.replace(new RegExp(ZERO_WIDTH, 'g'), '');
+    if (!real.length) continue;
+    const removed: number[] = [];
+    for (let i = 0; i < text.data.length; i++) {
+      if (text.data[i] === ZERO_WIDTH) removed.push(i);
     }
-    pos += data.length;
+    updates.push({ text, data: real, removed });
   }
-  for (const u of updates) u.text.data = u.data;
-  pruneEmptyNoteInline(noteEditor);
-  noteEditor.normalize();
-  if (offs) {
-    const newStart = Math.max(0, offs.start - removedBeforeStart);
-    const newEnd = Math.max(newStart, offs.end - removedBeforeEnd);
-    setNoteSelectionOffsets(newStart, newEnd);
+  let mutated = false;
+  if (updates.length) {
+    mutated = true;
+    let sc: Node | null = origSC;
+    let so = origSO;
+    let ec: Node | null = origEC;
+    let eo = origEO;
+    for (const u of updates) {
+      if (sc === u.text) {
+        let shift = 0;
+        for (const pos of u.removed) if (pos < origSO) shift++;
+        so = Math.max(0, origSO - shift);
+      }
+      if (ec === u.text) {
+        let shift = 0;
+        for (const pos of u.removed) if (pos < origEO) shift++;
+        eo = Math.max(0, origEO - shift);
+      }
+      u.text.data = u.data;
+    }
+    if (live && sc && ec) {
+      try {
+        live.setStart(sc, Math.min(so, sc.textContent?.length ?? so));
+        live.setEnd(ec, Math.min(eo, ec.textContent?.length ?? eo));
+      } catch {
+        live = null;
+      }
+    }
+  }
+  let needsPrune = false;
+  for (const el of noteEditor.querySelectorAll<HTMLElement>(NOTE_INLINE_SELECTOR)) {
+    if (el.tagName === 'SPAN' && !noteSpanHasOnlyColors(el)) { needsPrune = true; break; }
+    if (el.tagName === 'SPAN' && !el.getAttribute('style')) { needsPrune = true; break; }
+    if (el.tagName !== 'SPAN' && el.hasAttribute('style')) { needsPrune = true; break; }
+    if ((el.textContent ?? '').length === 0 && !el.querySelector('br')) { needsPrune = true; break; }
+  }
+  if (needsPrune) {
+    mutated = true;
+    pruneEmptyNoteInline(noteEditor);
+  }
+  if (!mutated) return;
+  if (live && sel && (live.startContainer === noteEditor || noteEditor.contains(live.startContainer))) {
+    try {
+      sel.removeAllRanges();
+      sel.addRange(live);
+      noteSavedRange = live.cloneRange();
+    } catch {
+      /* yoksay */
+    }
   }
 }
 
@@ -2340,8 +2432,9 @@ function noteTransformRange(start: number, end: number, transform: (fragment: Do
   noteEditor.normalize();
 }
 
-function splitFormatAncestorAtCaret(el: HTMLElement, caret: number): void {
-  const range = noteOffsetsToRange(caret, caret);
+function splitFormatAncestorAtCaret(el: HTMLElement, caret: number, sourceRange?: Range): void {
+  const range = sourceRange ? sourceRange.cloneRange() : noteOffsetsToRange(caret, caret);
+  range.collapse(true);
   const parent = el.parentNode;
   if (!parent) return;
   if (!el.contains(range.startContainer) && range.startContainer !== el) {
@@ -2359,15 +2452,22 @@ function splitFormatAncestorAtCaret(el: HTMLElement, caret: number): void {
     right.append(suffix);
     parent.insertBefore(right, marker.nextSibling);
   }
-  setNoteSelectionOffsets(caret + 1, caret + 1);
+  const caretRange = document.createRange();
+  caretRange.setStart(marker, 1);
+  caretRange.collapse(true);
+  applyNoteSelectionRange(caretRange);
 }
 
-function insertZeroWidthMarker(format: NoteFormat, caret: number): void {
-  const range = noteOffsetsToRange(caret, caret);
+function insertZeroWidthMarker(format: NoteFormat, caret: number, sourceRange?: Range): void {
+  const range = sourceRange && sourceRange.collapsed ? sourceRange.cloneRange() : noteOffsetsToRange(caret, caret);
   const tag = document.createElement(NOTE_FORMAT_TAG[format]);
-  tag.append(document.createTextNode(ZERO_WIDTH));
+  const text = document.createTextNode(ZERO_WIDTH);
+  tag.append(text);
   range.insertNode(tag);
-  setNoteSelectionOffsets(caret + 1, caret + 1);
+  const caretRange = document.createRange();
+  caretRange.setStart(text, 1);
+  caretRange.collapse(true);
+  applyNoteSelectionRange(caretRange);
 }
 
 function noteFormatCommand(format: NoteFormat): string {
@@ -2394,24 +2494,26 @@ function toggleInlineFormat(format: NoteFormat): void {
   const offs = rangeToNoteOffsets(range);
   if (!offs) return;
   if (offs.start === offs.end) {
-    const text = noteEditor.textContent ?? '';
-    const word = noteWordRangeAt(text, offs.start);
+    const word = noteWordRangeForCaret(range, offs.start);
     if (!word) {
       const ancestor = noteAncestorWithFormat(range.startContainer, format);
       if (ancestor) {
-        splitFormatAncestorAtCaret(ancestor, offs.start);
+        splitFormatAncestorAtCaret(ancestor, offs.start, range);
         afterNoteEdit();
         return;
       }
-      insertZeroWidthMarker(format, offs.start);
+      insertZeroWidthMarker(format, offs.start, range);
       afterNoteEdit();
       return;
     }
+    const block = noteLeafBlockAtNode(noteBoundaryNode(range.startContainer, range.startOffset));
+    const local = block ? offs.start - notePointOffset(block, 0) : null;
     const caret = offs.start;
     setNoteSelectionOffsets(word.start, word.end);
     noteEditor.focus({ preventScroll: true });
     runNativeNoteCommand(noteFormatCommand(format));
-    setNoteSelectionOffsets(caret, caret);
+    if (block && block.isConnected && local !== null) setNoteCaretInBlock(block, local);
+    else setNoteSelectionOffsets(caret, caret);
     afterNoteEdit();
     return;
   }
@@ -2426,23 +2528,32 @@ function applyNoteColor(kind: 'color' | 'background', value: string): void {
   if (!range) return;
   const offs = rangeToNoteOffsets(range);
   if (!offs) return;
-  const text = noteEditor.textContent ?? '';
   let start = offs.start;
   let end = offs.end;
   let caret: number | null = null;
+  let caretBlock: HTMLElement | null = null;
+  let caretLocal: number | null = null;
   if (start === end) {
-    const word = noteWordRangeAt(text, start);
+    const word = noteWordRangeForCaret(range, start);
     if (!word) {
       const marker = document.createElement('span');
       if (kind === 'color') marker.style.color = value;
       else marker.style.backgroundColor = value;
-      marker.append(document.createTextNode(ZERO_WIDTH));
-      noteOffsetsToRange(start, start).insertNode(marker);
-      setNoteSelectionOffsets(start + 1, start + 1);
+      const markerText = document.createTextNode(ZERO_WIDTH);
+      marker.append(markerText);
+      const insertRange = range.cloneRange();
+      insertRange.collapse(true);
+      insertRange.insertNode(marker);
+      const caretRange = document.createRange();
+      caretRange.setStart(markerText, 1);
+      caretRange.collapse(true);
+      applyNoteSelectionRange(caretRange);
       afterNoteEdit();
       return;
     }
     caret = start;
+    caretBlock = noteLeafBlockAtNode(noteBoundaryNode(range.startContainer, range.startOffset));
+    caretLocal = caretBlock ? start - notePointOffset(caretBlock, 0) : null;
     start = word.start;
     end = word.end;
   }
@@ -2454,7 +2565,10 @@ function applyNoteColor(kind: 'color' | 'background', value: string): void {
     const ok = runNativeNoteCommand('hiliteColor', value, true);
     if (!ok) runNativeNoteCommand('backColor', value, true);
   }
-  if (caret !== null) setNoteSelectionOffsets(caret, caret);
+  if (caret !== null) {
+    if (caretBlock && caretBlock.isConnected && caretLocal !== null) setNoteCaretInBlock(caretBlock, caretLocal);
+    else setNoteSelectionOffsets(caret, caret);
+  }
   afterNoteEdit();
 }
 
@@ -2487,9 +2601,10 @@ function noteLeafBlocks(): { el: HTMLElement; start: number; end: number }[] {
   return out;
 }
 
-function noteRebuildListWithout(listEl: HTMLElement, selected: Set<HTMLElement>): void {
+function noteRebuildListWithout(listEl: HTMLElement, selected: Set<HTMLElement>): Map<HTMLElement, HTMLElement> {
+  const created = new Map<HTMLElement, HTMLElement>();
   const parent = listEl.parentNode;
-  if (!parent) return;
+  if (!parent) return created;
   const sequence: Node[] = [];
   let group: HTMLElement | null = null;
   for (const child of [...listEl.childNodes]) {
@@ -2498,6 +2613,7 @@ function noteRebuildListWithout(listEl: HTMLElement, selected: Set<HTMLElement>)
       const block = document.createElement('div');
       while (child.firstChild) block.append(child.firstChild);
       if (!block.firstChild) block.append(document.createElement('br'));
+      created.set(child, block);
       sequence.push(block);
     } else if (child instanceof HTMLElement && child.tagName === 'LI') {
       if (!group) {
@@ -2519,6 +2635,7 @@ function noteRebuildListWithout(listEl: HTMLElement, selected: Set<HTMLElement>)
   }
   for (const node of sequence) parent.insertBefore(node, listEl);
   listEl.remove();
+  return created;
 }
 
 function runNoteListCommand(command: string): void {
@@ -2541,8 +2658,9 @@ function runNoteListCommand(command: string): void {
 
   const start = offs.start;
   const end = offs.end;
+  const collapsed = start === end;
   let blocks: HTMLElement[];
-  if (start === end) {
+  if (collapsed) {
     const anchor = noteBoundaryNode(range.startContainer, range.startOffset);
     const block = noteLeafBlockAtNode(anchor);
     blocks = block ? [block] : [];
@@ -2557,8 +2675,21 @@ function runNoteListCommand(command: string): void {
   }
   if (!blocks.length) return;
 
+  const collapsedBlock = collapsed ? blocks[0] : null;
+  const collapsedLocal = collapsedBlock ? start - notePointOffset(collapsedBlock, 0) : null;
+  const finishCaret = (block: HTMLElement | null, mapping?: Map<HTMLElement, HTMLElement>): void => {
+    if (collapsed && collapsedLocal !== null) {
+      const targetBlock = block ? mapping?.get(block) ?? block : null;
+      if (targetBlock && targetBlock.isConnected) {
+        setNoteCaretInBlock(targetBlock, collapsedLocal);
+        return;
+      }
+    }
+    setNoteSelectionOffsets(start, end);
+  };
+
   const firstLI = blocks.find((b) => b.tagName === 'LI') ?? null;
-  const firstList = firstLI?.parentElement && [ 'UL', 'OL' ].includes(firstLI.parentElement.tagName) ? firstLI.parentElement : null;
+  const firstList = firstLI?.parentElement && ['UL', 'OL'].includes(firstLI.parentElement.tagName) ? firstLI.parentElement : null;
 
   if (firstList && firstList.tagName === target) {
     // Aktif listede: seçili maddeleri listeden çıkar.
@@ -2566,29 +2697,33 @@ function runNoteListCommand(command: string): void {
     if (!selectedLIs.size && firstLI) selectedLIs.add(firstLI);
     const lists = new Set<HTMLElement>();
     for (const li of selectedLIs) {
-      if (li.parentElement && [ 'UL', 'OL' ].includes(li.parentElement.tagName)) {
-        if (li.parentElement.tagName === target) lists.add(li.parentElement);
-      }
+      if (li.parentElement && ['UL', 'OL'].includes(li.parentElement.tagName) && li.parentElement.tagName === target) lists.add(li.parentElement);
     }
+    const mapping = new Map<HTMLElement, HTMLElement>();
     for (const list of lists) {
       const items = new Set([...selectedLIs].filter((li) => li.parentElement === list));
-      if (items.size) noteRebuildListWithout(list, items);
+      if (items.size) {
+        for (const [oldLi, newBlock] of noteRebuildListWithout(list, items)) mapping.set(oldLi, newBlock);
+      }
     }
+    finishCaret(collapsedBlock, mapping);
   } else if (firstList) {
     // Diğer liste türünden hedef türe çevir.
     const lists = new Set<HTMLElement>();
     for (const b of blocks) {
-      if (b.tagName === 'LI' && b.parentElement && [ 'UL', 'OL' ].includes(b.parentElement.tagName)) lists.add(b.parentElement);
+      if (b.tagName === 'LI' && b.parentElement && ['UL', 'OL'].includes(b.parentElement.tagName)) lists.add(b.parentElement);
     }
     for (const list of lists) {
       const repl = document.createElement(target.toLowerCase());
       while (list.firstChild) repl.append(list.firstChild);
       list.replaceWith(repl);
     }
+    finishCaret(collapsedBlock);
   } else {
     // Düz blokları hedef listeye dönüştür; ardışık bloklar tek listede birleşir.
     const selected = new Set<HTMLElement>(blocks.filter((b) => b.tagName !== 'LI'));
     let currentList: HTMLElement | null = null;
+    const itemByBlock = new Map<HTMLElement, HTMLElement>();
     for (const block of [...selected]) {
       if (!block.parentNode) continue;
       const list = document.createElement(target.toLowerCase());
@@ -2597,6 +2732,7 @@ function runNoteListCommand(command: string): void {
       if (!li.firstChild) li.append(document.createElement('br'));
       list.append(li);
       block.replaceWith(list);
+      itemByBlock.set(block, li);
       if (currentList && currentList.nextSibling === list) {
         while (list.firstChild) currentList.append(list.firstChild);
         list.remove();
@@ -2607,16 +2743,16 @@ function runNoteListCommand(command: string): void {
     // Zaten başka listede olan seçili maddeler varsa türünü değiştir.
     const otherLists = new Set<HTMLElement>();
     for (const b of blocks) {
-      if (b.tagName === 'LI' && b.parentElement && [ 'UL', 'OL' ].includes(b.parentElement.tagName) && b.parentElement.tagName !== target) otherLists.add(b.parentElement);
+      if (b.tagName === 'LI' && b.parentElement && ['UL', 'OL'].includes(b.parentElement.tagName) && b.parentElement.tagName !== target) otherLists.add(b.parentElement);
     }
     for (const list of otherLists) {
       const repl = document.createElement(target.toLowerCase());
       while (list.firstChild) repl.append(list.firstChild);
       list.replaceWith(repl);
     }
+    finishCaret(collapsedBlock, itemByBlock);
   }
 
-  setNoteSelectionOffsets(start, end);
   afterNoteEdit();
 }
 
@@ -2638,13 +2774,12 @@ function clearNoteFormatting(): void {
   if (!range) return;
   const offs = rangeToNoteOffsets(range);
   if (!offs) return;
-  const text = noteEditor.textContent ?? '';
   let start = offs.start;
   let end = offs.end;
   let collapsedCaret: number | null = null;
   if (start === end) {
     collapsedCaret = start;
-    const word = noteWordRangeAt(text, start);
+    const word = noteWordRangeForCaret(range, start);
     if (word) {
       start = word.start;
       end = word.end;
@@ -2686,36 +2821,47 @@ function clearNoteFormatting(): void {
     if (collapsedCaret !== null) setNoteSelectionOffsets(collapsedCaret, collapsedCaret);
     else setNoteSelectionOffsets(start, end);
   } else if (collapsedCaret !== null) {
-    const r = noteOffsetsToRange(start, start);
-    const block = noteLeafBlockAtNode(noteBoundaryNode(r.startContainer, r.startOffset));
+    const liveSel = window.getSelection();
+    const origRange = liveSel && liveSel.rangeCount > 0 ? liveSel.getRangeAt(0).cloneRange() : noteOffsetsToRange(start, start);
+    let block = noteLeafBlockAtNode(noteBoundaryNode(origRange.startContainer, origRange.startOffset));
+    let targetBlock: HTMLElement | null = block;
+    const local = block ? start - notePointOffset(block, 0) : null;
     if (block) {
       if (block.tagName === 'LI' && block.parentElement && ['UL', 'OL'].includes(block.parentElement.tagName)) {
-        noteRebuildListWithout(block.parentElement, new Set([block]));
+        const mapping = noteRebuildListWithout(block.parentElement, new Set([block]));
+        targetBlock = mapping.get(block) ?? null;
       } else if (block.tagName === 'H1' || block.tagName === 'H2' || block.tagName === 'H3' || block.tagName === 'DIV') {
         const p = document.createElement('p');
         while (block.firstChild) p.append(block.firstChild);
         block.replaceWith(p);
+        targetBlock = p;
       }
     }
-    setNoteSelectionOffsets(start, start);
-    noteEditor.focus({ preventScroll: true });
-    runNativeNoteCommand('removeFormat');
-    setNoteSelectionOffsets(start, start);
-    const r2 = noteOffsetsToRange(start, start);
-    const anc = r2.startContainer instanceof Text ? r2.startContainer : null;
-    if (anc && anc.data.replace(new RegExp(ZERO_WIDTH, 'g'), '').length === 0) {
-      let cur: Node | null = anc.parentNode;
-      while (cur && cur !== noteEditor) {
-        const parent = cur.parentNode;
-        if (cur instanceof HTMLElement && ['B', 'I', 'U', 'S', 'STRIKE', 'SPAN'].includes(cur.tagName)) {
-          unwrapNoteElement(cur);
-          cur = parent;
-        } else {
-          cur = cur.parentNode;
+    if (targetBlock && targetBlock.isConnected && local !== null) {
+      setNoteCaretInBlock(targetBlock, local);
+      noteEditor.focus({ preventScroll: true });
+      runNativeNoteCommand('removeFormat');
+      setNoteCaretInBlock(targetBlock, local);
+      const selNow = window.getSelection();
+      const caretNode = selNow && selNow.rangeCount > 0 ? selNow.getRangeAt(0).startContainer : null;
+      const anc = caretNode instanceof Text ? caretNode : null;
+      if (anc && anc.data.replace(new RegExp(ZERO_WIDTH, 'g'), '').length === 0) {
+        let cur: Node | null = anc.parentNode;
+        while (cur && cur !== noteEditor) {
+          const parent = cur.parentNode;
+          if (cur instanceof HTMLElement && ['B', 'I', 'U', 'S', 'STRIKE', 'SPAN'].includes(cur.tagName)) {
+            unwrapNoteElement(cur);
+            cur = parent;
+          } else {
+            cur = cur.parentNode;
+          }
         }
       }
+      if (targetBlock.isConnected) setNoteCaretInBlock(targetBlock, local);
+      else setNoteSelectionOffsets(collapsedCaret, collapsedCaret);
+    } else {
+      setNoteSelectionOffsets(collapsedCaret, collapsedCaret);
     }
-    setNoteSelectionOffsets(collapsedCaret, collapsedCaret);
   }
   afterNoteEdit();
 }
