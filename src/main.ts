@@ -269,7 +269,18 @@ const endMenu = $<HTMLUListElement>('#endMenu');
 const editorClose = $<HTMLButtonElement>('#editorClose');
 const editorForm = $<HTMLFormElement>('#editorForm');
 const activityInput = $<HTMLInputElement>('#activityInput');
-const activityNote = $<HTMLTextAreaElement>('#activityNote');
+const noteTrigger = $<HTMLButtonElement>('#noteTrigger');
+const notePreview = $<HTMLSpanElement>('#notePreview');
+const noteDialog = $<HTMLDialogElement>('#noteDialog');
+const noteEditor = $<HTMLDivElement>('#noteEditor');
+const noteToolbar = $<HTMLDivElement>('#noteToolbar');
+const noteTextColor = $<HTMLInputElement>('#noteTextColor');
+const noteHighlightColor = $<HTMLInputElement>('#noteHighlightColor');
+const noteClearBtn = $<HTMLButtonElement>('#noteClearBtn');
+const noteCancelBtn = $<HTMLButtonElement>('#noteCancelBtn');
+const noteSaveBtn = $<HTMLButtonElement>('#noteSaveBtn');
+const noteCloseBtn = $<HTMLButtonElement>('#noteCloseBtn');
+const boardTitleEdit = $<HTMLSpanElement>('#weekTitleEdit');
 const activityCount = $<HTMLSpanElement>('#activityCount');
 const editorCats = $<HTMLDivElement>('#editorCats');
 const editorSubmit = $<HTMLButtonElement>('#editorSubmit');
@@ -423,6 +434,83 @@ let inviteDialogShown = false;
 /* Depolama                                                            */
 /* ------------------------------------------------------------------ */
 
+/* ---------- Zengin metin notları ---------- */
+
+const NOTE_ALLOWED_TAGS = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'H1', 'H2', 'H3', 'UL', 'OL', 'LI', 'BR', 'DIV', 'P', 'SPAN', 'FONT']);
+const NOTE_DROP_TAGS = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'LINK', 'META', 'TEMPLATE', 'NOSCRIPT']);
+const NOTE_COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\)|hsla?\([\d\s.,%]+\)|[a-z]{3,20})$/i;
+
+function isSafeNoteColor(value: string): boolean {
+  return NOTE_COLOR_RE.test(value.trim());
+}
+
+function cleanNoteNode(node: Node): void {
+  if (node.nodeType === Node.TEXT_NODE) return;
+  if (!(node instanceof HTMLElement)) {
+    node.parentNode?.removeChild(node);
+    return;
+  }
+  const tag = node.tagName;
+  if (NOTE_DROP_TAGS.has(tag)) {
+    node.remove();
+    return;
+  }
+  if (!NOTE_ALLOWED_TAGS.has(tag)) {
+    const parent = node.parentNode;
+    if (!parent) return;
+    const children = [...node.childNodes];
+    for (const child of children) {
+      cleanNoteNode(child);
+      parent.insertBefore(child, node);
+    }
+    node.remove();
+    return;
+  }
+  for (const attr of [...node.attributes]) {
+    const name = attr.name.toLowerCase();
+    if (name === 'style') {
+      const style = node.style;
+      const color = style.color;
+      const bg = style.backgroundColor;
+      const weight = style.fontWeight;
+      const fontStyle = style.fontStyle;
+      const decoration = `${style.textDecorationLine ?? ''} ${style.textDecoration ?? ''}`;
+      node.removeAttribute('style');
+      if (color && isSafeNoteColor(color)) node.style.color = color;
+      if (bg && bg !== 'transparent' && bg !== 'rgba(0, 0, 0, 0)' && isSafeNoteColor(bg)) node.style.backgroundColor = bg;
+      if (weight === 'bold' || Number(weight) >= 600) node.style.fontWeight = 'bold';
+      if (fontStyle === 'italic') node.style.fontStyle = 'italic';
+      if (/underline/.test(decoration)) node.style.textDecorationLine = 'underline';
+      if (/line-through/.test(decoration)) node.style.textDecorationLine = node.style.textDecorationLine ? `${node.style.textDecorationLine} line-through` : 'line-through';
+    } else if (tag === 'FONT' && name === 'color') {
+      const color = attr.value;
+      node.removeAttribute(attr.name);
+      if (isSafeNoteColor(color)) node.style.color = color;
+    } else {
+      node.removeAttribute(attr.name);
+    }
+  }
+  for (const child of [...node.childNodes]) cleanNoteNode(child);
+}
+
+/** Not HTML'ini güvenli etiket ve renklerle sınırlar; girdi uzunluğunda kullanıcıya görünen bir sınır yoktur. */
+function sanitizeRichNote(raw: unknown): string {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  const template = document.createElement('template');
+  template.innerHTML = raw;
+  for (const child of [...template.content.childNodes]) cleanNoteNode(child);
+  const text = (template.content.textContent ?? '').replace(/\u200b/g, '').trim();
+  if (!text) return '';
+  return template.innerHTML.trim();
+}
+
+function notePlainText(raw: string): string {
+  if (!raw) return '';
+  const template = document.createElement('template');
+  template.innerHTML = sanitizeRichNote(raw);
+  return (template.content.textContent ?? '').replace(/\s+/g, ' ').trim();
+}
+
 function sanitizeCells(rawCells: unknown): Record<string, Cell> {
   const cells: Record<string, Cell> = {};
   if (!isRecord(rawCells)) return cells;
@@ -433,7 +521,7 @@ function sanitizeCells(rawCells: unknown): Record<string, Cell> {
     const cat = isCategoryId(cellRaw.cat) ? cellRaw.cat : null;
     if (!title || !cat) continue;
     const cell: Cell = { title, cat, done: cellRaw.done === true };
-    const note = typeof cellRaw.note === 'string' ? cellRaw.note.trim().slice(0, 240) : '';
+    const note = sanitizeRichNote(cellRaw.note);
     if (note) cell.note = note;
     cells[rawCellKey] = cell;
   }
@@ -1400,11 +1488,33 @@ function renderWeekHeader(): void {
     todayBtn.disabled = weekKey === nowKey;
   }
 
+  renderWeekTitleEdit(room);
+
   // Görünüm düğmeleri
   viewWeekBtn.setAttribute('aria-pressed', String(view === 'week'));
   viewDayBtn.setAttribute('aria-pressed', String(view === 'day'));
   viewWeekBtn.classList.toggle('is-active', view === 'week');
   viewDayBtn.classList.toggle('is-active', view === 'day');
+}
+
+/** Paylaşılan haftanın adı tahta başlığında yazar; sahibi buradan yeniden adlandırabilir. */
+function renderWeekTitleEdit(room: SharedRoom | null): void {
+  if (!room || room.ownerUid !== activeUid) {
+    boardTitleEdit.hidden = true;
+    boardTitleEdit.innerHTML = '';
+    return;
+  }
+  boardTitleEdit.hidden = false;
+  if (renamingShareId === room.id) {
+    boardTitleEdit.innerHTML = `<span class="sd-rename week-title-rename">
+      <label class="sr-only" for="shareRenameInput">${escapeHtml(t('share.rename.inputAria'))}</label>
+      <input id="shareRenameInput" type="text" maxlength="60" value="${escapeHtml(renameDraft)}" autocomplete="off" />
+      <button type="button" class="btn btn-ink btn-xs" data-shared-action="save-title">${escapeHtml(t('share.rename.save'))}</button>
+      <button type="button" class="btn btn-ghost btn-xs" data-shared-action="cancel-title">${escapeHtml(t('share.rename.cancel'))}</button>
+    </span>`;
+  } else {
+    boardTitleEdit.innerHTML = `<button type="button" class="sd-icon-btn" data-shared-action="rename-share" aria-label="${escapeHtml(t('share.rename.button'))}" title="${escapeHtml(t('share.rename.button'))}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg></button>`;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1559,12 +1669,12 @@ function renderBoard(): void {
       ];
       if (cell) {
         ariaParts.push(cell.title, CATEGORY_BY_ID[cell.cat].name, cell.done ? t('grid.cellState.done') : t('grid.cellState.todo'));
-        if (cell.note) ariaParts.push(t('grid.cellNote', { note: cell.note }));
+        if (cell.note) ariaParts.push(t('grid.cellNote', { note: notePlainText(cell.note) }));
       } else {
         ariaParts.push(t('grid.cellState.empty'));
       }
       const titleAttr = cell
-        ? ` title="${escapeHtml(`${cell.title} — ${CATEGORY_BY_ID[cell.cat].name}${cell.done ? ` · ${t('grid.cellState.done')}` : ''}${cell.note ? ` · ${cell.note}` : ''}`)}"`
+        ? ` title="${escapeHtml(`${cell.title} — ${CATEGORY_BY_ID[cell.cat].name}${cell.done ? ` · ${t('grid.cellState.done')}` : ''}${cell.note ? ` · ${notePlainText(cell.note)}` : ''}`)}"`
         : '';
 
       // Blok başlığı, onay ve not simgesi yalnızca bloğun ilk saatinde görünür; diğer saatler renkli dolguyu sürdürür.
@@ -1692,18 +1802,7 @@ function renderEditor(options: { live?: boolean } = {}): void {
     }
   }
 
-  const noteWasFocused = document.activeElement === activityNote;
-  const noteStart = activityNote.selectionStart;
-  const noteEnd = activityNote.selectionEnd;
-  activityNote.value = draft.note;
-  autoGrowNote();
-  if (options.live && noteWasFocused) {
-    try {
-      activityNote.setSelectionRange(noteStart, noteEnd);
-    } catch {
-      /* yoksay */
-    }
-  }
+  renderNotePreview();
 
   updateCharCount();
   editorSubmit.disabled = draft.title.trim().length === 0;
@@ -1722,9 +1821,162 @@ function renderEditor(options: { live?: boolean } = {}): void {
   editorLayer.classList.toggle('has-existing', meta.anyFilled);
 }
 
-function autoGrowNote(): void {
-  activityNote.style.height = 'auto';
-  activityNote.style.height = `${Math.min(activityNote.scrollHeight || 38, 96)}px`;
+/* ---------- Not önizlemesi & zengin metin not penceresi ---------- */
+
+function renderNotePreview(): void {
+  const note = sanitizeRichNote(draft.note);
+  const hasNote = note.length > 0;
+  notePreview.classList.toggle('is-empty', !hasNote);
+  if (hasNote) {
+    notePreview.innerHTML = note;
+    const plain = notePlainText(note);
+    noteTrigger.setAttribute('aria-label', `${t('editor.noteLabel')}: ${plain.slice(0, 140)}`);
+  } else {
+    notePreview.textContent = t('editor.notePlaceholder');
+    noteTrigger.setAttribute('aria-label', t('editor.notePlaceholder'));
+  }
+}
+
+let noteSavedRange: Range | null = null;
+
+function saveNoteSelection(): void {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  if (noteEditor.contains(range.commonAncestorContainer)) noteSavedRange = range.cloneRange();
+}
+
+function restoreNoteSelection(): void {
+  noteEditor.focus({ preventScroll: true });
+  const sel = window.getSelection();
+  if (!sel) return;
+  sel.removeAllRanges();
+  if (noteSavedRange && noteEditor.contains(noteSavedRange.commonAncestorContainer)) {
+    sel.addRange(noteSavedRange);
+  } else {
+    const range = document.createRange();
+    range.selectNodeContents(noteEditor);
+    range.collapse(false);
+    sel.addRange(range);
+  }
+}
+
+function syncNoteEmptyState(): void {
+  const empty = (noteEditor.textContent ?? '').replace(/\u200b/g, '').trim().length === 0 && !noteEditor.querySelector('li, h1, h2, h3');
+  noteEditor.classList.toggle('is-empty', empty);
+  noteClearBtn.disabled = empty;
+}
+
+function updateNoteToolbar(): void {
+  noteToolbar.querySelectorAll<HTMLButtonElement>('[data-note-cmd]').forEach((btn) => {
+    const cmd = btn.dataset.noteCmd ?? '';
+    let active = false;
+    try {
+      if (['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].includes(cmd)) {
+        active = document.queryCommandState(cmd);
+      }
+    } catch {
+      active = false;
+    }
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
+  let block = '';
+  try {
+    block = String(document.queryCommandValue('formatBlock') || '').toLowerCase();
+  } catch {
+    block = '';
+  }
+  noteToolbar.querySelectorAll<HTMLButtonElement>('[data-note-block]').forEach((btn) => {
+    const value = btn.dataset.noteBlock ?? '';
+    const active = value === 'p' ? block === 'p' || block === 'div' || block === '' : block === value;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+}
+
+function applyNoteCommand(command: string, value?: string): void {
+  restoreNoteSelection();
+  // Kalın/italik gibi biçimlerde anlamsal etiketler (<b>, <i>, <u>, <s>) üret;
+  // renklerde satır içi stille çalış.
+  const useCss = command === 'foreColor' || command === 'hiliteColor' || command === 'backColor';
+  try {
+    document.execCommand('styleWithCSS', false, useCss ? 'true' : 'false');
+  } catch {
+    /* yoksay */
+  }
+  try {
+    document.execCommand(command, false, value);
+  } catch {
+    /* yoksay */
+  }
+  saveNoteSelection();
+  updateNoteToolbar();
+  syncNoteEmptyState();
+}
+
+function applyNoteBlock(tag: string): void {
+  let current = '';
+  try {
+    current = String(document.queryCommandValue('formatBlock') || '').toLowerCase();
+  } catch {
+    current = '';
+  }
+  const target = current === tag ? 'p' : tag;
+  restoreNoteSelection();
+  try {
+    document.execCommand('styleWithCSS', false, 'false');
+    document.execCommand('formatBlock', false, target);
+  } catch {
+    /* yoksay */
+  }
+  saveNoteSelection();
+  updateNoteToolbar();
+  syncNoteEmptyState();
+}
+
+function openNoteDialog(): void {
+  if (!selection) return;
+  noteEditor.innerHTML = sanitizeRichNote(draft.note);
+  noteSavedRange = null;
+  syncNoteEmptyState();
+  noteToolbar.querySelectorAll<HTMLButtonElement>('.note-tool').forEach((btn) => {
+    btn.classList.remove('is-active');
+    btn.setAttribute('aria-pressed', 'false');
+  });
+  openDialog(noteDialog);
+  window.requestAnimationFrame(() => {
+    noteEditor.focus({ preventScroll: true });
+    restoreNoteSelection();
+    saveNoteSelection();
+    updateNoteToolbar();
+  });
+}
+
+function closeNoteDialog(): void {
+  if (noteDialog.open) closeDialog(noteDialog);
+  noteSavedRange = null;
+}
+
+function cancelNoteDialog(): void {
+  closeNoteDialog();
+  if (selection) focusEditorInput();
+}
+
+function saveNoteDialog(): void {
+  draft.note = sanitizeRichNote(noteEditor.innerHTML);
+  closeNoteDialog();
+  renderNotePreview();
+  if (selection) renderEditor({ live: true });
+}
+
+function clearNoteDialog(): void {
+  noteEditor.innerHTML = '';
+  noteSavedRange = null;
+  syncNoteEmptyState();
+  restoreNoteSelection();
+  updateNoteToolbar();
 }
 
 /* ---------- Bitiş saati menüsü (yukarı açılır, sayfaya bağlı) ---------- */
@@ -1971,7 +2223,7 @@ function applyDraft(): void {
   const sharedRoom = activeSharedRoom();
   const cells = sharedRoom ? sharedRoom.cells : ensureWeek(weekKey).cells;
   const previousMeta = selectionMeta(selection);
-  const note = draft.note.trim().slice(0, 240);
+  const note = sanitizeRichNote(draft.note);
   for (let slot = selection.start; slot <= selection.end; slot++) {
     const key = cellKey(selection.day, slot);
     const previous = cells[key];
@@ -2491,12 +2743,6 @@ function bindEvents(): void {
         confirmDeleteActiveShare();
       } else if (action === 'retry-shared') {
         if (activeUid) startSharedSubscription(activeUid);
-      } else if (action === 'rename-share') {
-        startRenameActiveShare();
-      } else if (action === 'save-title') {
-        void saveActiveShareTitle();
-      } else if (action === 'cancel-title') {
-        cancelRenameActiveShare();
       }
       return;
     }
@@ -2519,11 +2765,21 @@ function bindEvents(): void {
       void setActiveShareMemberRole(target.dataset.memberRole, target.value === 'editor' ? 'editor' : 'viewer');
     }
   });
-  sharedHub.addEventListener('input', (event) => {
+  // Tahta başlığındaki yeniden adlandırma denetimleri
+  boardTitleEdit.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const btn = event.target.closest<HTMLButtonElement>('[data-shared-action]');
+    if (!btn) return;
+    const action = btn.dataset.sharedAction;
+    if (action === 'rename-share') startRenameActiveShare();
+    else if (action === 'save-title') void saveActiveShareTitle();
+    else if (action === 'cancel-title') cancelRenameActiveShare();
+  });
+  boardTitleEdit.addEventListener('input', (event) => {
     const target = event.target;
     if (target instanceof HTMLInputElement && target.id === 'shareRenameInput') renameDraft = target.value;
   });
-  sharedHub.addEventListener('keydown', (event) => {
+  boardTitleEdit.addEventListener('keydown', (event) => {
     const target = event.target;
     if (!(target instanceof HTMLInputElement) || target.id !== 'shareRenameInput') return;
     if (event.key === 'Enter') {
@@ -2663,10 +2919,72 @@ function bindEvents(): void {
     updateCharCount();
     editorSubmit.disabled = draft.title.trim().length === 0;
   });
-  activityNote.addEventListener('input', () => {
-    draft.note = activityNote.value;
-    autoGrowNote();
+  // Not: önizleme tetikleyicisi ve zengin metin penceresi
+  noteTrigger.addEventListener('click', openNoteDialog);
+  noteSaveBtn.addEventListener('click', saveNoteDialog);
+  noteCancelBtn.addEventListener('click', cancelNoteDialog);
+  noteCloseBtn.addEventListener('click', cancelNoteDialog);
+  noteClearBtn.addEventListener('click', clearNoteDialog);
+  noteDialog.addEventListener('click', (event) => {
+    if (event.target === noteDialog) cancelNoteDialog();
   });
+  noteDialog.addEventListener('close', () => {
+    noteSavedRange = null;
+  });
+  noteToolbar.addEventListener('pointerdown', (event) => {
+    // Düğmeye basmak düzenleyicideki seçimi kaybettirmesin.
+    if (event.target instanceof Element && event.target.closest('button')) event.preventDefault();
+  });
+  noteToolbar.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const btn = event.target.closest<HTMLButtonElement>('button');
+    if (!btn) return;
+    const cmd = btn.dataset.noteCmd;
+    if (cmd) {
+      applyNoteCommand(cmd);
+      return;
+    }
+    const block = btn.dataset.noteBlock;
+    if (block) applyNoteBlock(block);
+  });
+  noteTextColor.addEventListener('input', () => applyNoteCommand('foreColor', noteTextColor.value));
+  noteHighlightColor.addEventListener('input', () => {
+    restoreNoteSelection();
+    try {
+      document.execCommand('styleWithCSS', false, 'true');
+    } catch {
+      /* yoksay */
+    }
+    let applied = false;
+    try {
+      applied = document.execCommand('hiliteColor', false, noteHighlightColor.value);
+    } catch {
+      applied = false;
+    }
+    if (!applied) {
+      try {
+        document.execCommand('backColor', false, noteHighlightColor.value);
+      } catch {
+        /* yoksay */
+      }
+    }
+    saveNoteSelection();
+    updateNoteToolbar();
+    syncNoteEmptyState();
+  });
+  noteEditor.addEventListener('input', () => {
+    saveNoteSelection();
+    syncNoteEmptyState();
+    updateNoteToolbar();
+  });
+  noteEditor.addEventListener('keyup', saveNoteSelection);
+  noteEditor.addEventListener('mouseup', saveNoteSelection);
+  document.addEventListener('selectionchange', () => {
+    if (!noteDialog.open) return;
+    saveNoteSelection();
+    updateNoteToolbar();
+  });
+
   editorClose.addEventListener('click', () => deselect(true));
 
   // Bitiş saati menüsü
@@ -2785,7 +3103,7 @@ function bindEvents(): void {
   // Klavye: Esc
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (guideDialog.open || confirmDialog.open || inviteDialog.open) return;
+    if (guideDialog.open || confirmDialog.open || inviteDialog.open || noteDialog.open) return;
     if (!menuPop.hidden) {
       closeMenu(true);
       return;
@@ -3590,12 +3908,8 @@ function renderSharedHub(): void {
 function renderSharedDetail(room: SharedRoom): void {
   const isOwner = room.ownerUid === activeUid;
   const myRole = shareRoleFor(room);
-  const monday = room.weekKey ? parseKey(room.weekKey) : null;
   const link = buildShareLink(room.id);
   const ownerName = memberDisplayName(room, room.ownerUid);
-  const title = shareDisplayTitle(room);
-  const sub = monday ? formatWeekRange(monday) : t('share.blankSub');
-  const renaming = renamingShareId === room.id;
 
   const linkNote = !room.linkEnabled
     ? t('share.link.note.off')
@@ -3652,30 +3966,13 @@ function renderSharedDetail(room: SharedRoom): void {
     })
     .join('');
 
-  const titleBlock = renaming
-    ? `<div class="sd-rename">
-        <label class="sr-only" for="shareRenameInput">${escapeHtml(t('share.rename.inputAria'))}</label>
-        <input id="shareRenameInput" type="text" maxlength="60" value="${escapeHtml(renameDraft)}" autocomplete="off" />
-        <button type="button" class="btn btn-ink btn-xs" data-shared-action="save-title">${escapeHtml(t('share.rename.save'))}</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-shared-action="cancel-title">${escapeHtml(t('share.rename.cancel'))}</button>
-      </div>`
-    : `<div class="sd-titleline">
-        <h2 class="sd-title">${escapeHtml(title)}</h2>
-        ${isOwner ? `<button type="button" class="sd-icon-btn" data-shared-action="rename-share" aria-label="${escapeHtml(t('share.rename.button'))}" title="${escapeHtml(t('share.rename.button'))}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg></button>` : ''}
-      </div>`;
-
   sharedDetail.hidden = false;
   sharedDetail.classList.toggle('is-settings-open', shareSettingsOpen);
   sharedDetail.innerHTML = `
     <div class="sd-head">
-      <div class="sd-heading">
-        ${titleBlock}
-        <p class="sd-sub">
-          <span>${escapeHtml(sub)}</span>
-          <span class="sd-dot" aria-hidden="true">·</span>
-          <span class="sd-role-text role-${myRole}">${escapeHtml(roleLongLabel(myRole))}</span>
-          ${isOwner ? '' : `<span class="sd-dot" aria-hidden="true">·</span><span>${escapeHtml(t('share.ownerLabel', { name: ownerName }))}</span>`}
-        </p>
+      <div class="sd-meta">
+        <span class="sd-role-text role-${myRole}">${escapeHtml(roleLongLabel(myRole))}</span>
+        ${isOwner ? '' : `<span class="sd-dot" aria-hidden="true">·</span><span>${escapeHtml(t('share.ownerLabel', { name: ownerName }))}</span>`}
       </div>
       <div class="sd-head-right">
         <span class="sd-live"><i aria-hidden="true"></i>${escapeHtml(t('share.liveConnected'))}</span>
@@ -3766,9 +4063,9 @@ function startRenameActiveShare(): void {
   if (!room || room.ownerUid !== activeUid) return;
   renamingShareId = room.id;
   renameDraft = shareDisplayTitle(room);
-  renderSharedHub();
+  renderWeekHeader();
   requestAnimationFrame(() => {
-    const input = sharedDetail.querySelector<HTMLInputElement>('#shareRenameInput');
+    const input = boardTitleEdit.querySelector<HTMLInputElement>('#shareRenameInput');
     if (input) {
       input.focus();
       input.select();
@@ -3779,7 +4076,7 @@ function startRenameActiveShare(): void {
 function cancelRenameActiveShare(): void {
   if (!renamingShareId) return;
   renamingShareId = null;
-  renderSharedHub();
+  renderWeekHeader();
 }
 
 async function saveActiveShareTitle(): Promise<void> {
@@ -3793,7 +4090,7 @@ async function saveActiveShareTitle(): Promise<void> {
   }
   if (room.title === title) {
     renamingShareId = null;
-    renderSharedHub();
+    renderWeekHeader();
     return;
   }
   if (!mod) {

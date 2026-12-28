@@ -474,10 +474,21 @@ svg {
 
 /* ---------- Ana sayfa ---------- */
 
-/* Arka plan gradyanı bölümün tamamını köşeden köşeye kaplar; yarıda kesilmez. */
+/*
+ * Arka plan gradyanı sayfanın kalan tüm yüksekliğini (altbilgiye kadar) köşeden köşeye kaplar;
+ * hero, main içinde esneyerek büyür ve altta boşluk kalmaz.
+ */
+body[data-page='home'] > main {
+  display: flex;
+  flex-direction: column;
+}
+
 .hero-home {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
   padding: clamp(44px, 7vw, 96px) 0 clamp(52px, 8vw, 104px);
-  background: linear-gradient(125deg, #f7d2d6 0%, #f6ddcf 34%, #f8ead0 64%, var(--paper) 100%);
+  background: linear-gradient(125deg, #f7cfd4 0%, #f6dacc 32%, #f8e9c8 64%, var(--paper) 100%);
 }
 
 .home-grid {

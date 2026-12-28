@@ -24,8 +24,9 @@ weekKit; Pazartesi–Pazar, 06:00–24:00 arasındaki 18 saati saatlik dilimlere
 
 ## Özellikler
 
-- **7 gün × 18 saat:** 126 saatlik dilim. Tıkla veya sürükle; sürüklenen aralık içeride yuvarlatılmış tek bir kart gibi kesintisiz boyanır. Aynı başlık ve renkteki ardışık saatler, hücre içinde kenarlardan boşluklu tek parça yuvarlatılmış bir etkinlik kartı olur; saat satırı çizgileri kartın içinden geçmez. Kart silinince ızgara çizgileri geri gelir.
-- **Düzenleyici:** Başlık (60 karakter), altı kategori, hızlı öneriler, yukarı açılan bitiş saati menüsü ve küçük bir **not alanı** (240 karakter). Notlar blokta yalnızca küçük bir simgeyle görünür; blok tıklanınca düzenleyicide okunur/düzenlenir. Bitiş saati değiştirilirken yazılan başlık, renk ve not korunur.
+- **7 gün × 18 saat:** 126 saatlik dilim. Tıkla veya sürükle; sürüklenen aralık içeride yuvarlatılmış tek bir kart gibi kesintisiz boyanır. Aynı başlık ve renkteki ardışık saatler, hücre içinde kenarlardan boşluklu, yumuşak köşeli tek parça bir etkinlik kartı olur; saat satırı çizgileri kartın içinden geçmez, sütun çizgileri görünür kalır. Kart silinince ızgara çizgileri geri gelir.
+- **Düzenleyici:** Başlık (60 karakter), altı kategori, hızlı öneriler, yukarı açılan bitiş saati menüsü ve **zengin metin notu**. Not alanına tıklanınca ortada, arka planı karartan bir pencere açılır; Apple Notes tarzı araç çubuğuyla başlık, alt başlık, kalın/italik/altı çizili/üstü çizili, madde ve numaralı liste, yazı rengi, vurgu rengi ve biçim temizleme yapılabilir. Metin uzunluğunda kullanıcı sınırı yoktur. Kaydedilen not, düzenleyicide biçimli bir önizleme olarak görünür; önizlemeye tıklayınca pencere yeniden açılır. Notlar blokta yalnızca küçük bir simgeyle görünür. Zengin HTML, izin verilen etiket ve renklerle sınırlandırılarak temizlenir; eski düz metin notlar da çalışmaya devam eder. Bitiş saati değiştirilirken yazılan başlık, renk ve not korunur.
+- **Ana sayfa arka planı:** Pembe→sarı gradyan, sayfa yüksekliğinden bağımsız olarak köşeden köşeye altbilgiye kadar uzanır; altta boşluk kalmaz.
 - **Tamamlama:** Çift tıkla, `Boşluk` tuşuna bas ya da düzenleyicide işaretle. Yüzde, saat sayıları, gün başlıkları ve gün kartları anında güncellenir.
 - **Hafta / Gün görünümü:** Masaüstünde hafta; telefonda otomatik gün görünümü. Gün sekmeleri ve gün kartlarıyla gezinme.
 - **Çok dilli arayüz:** Türkçe (varsayılan), English, Deutsch. Dil seçici masaüstünde üst şeritte, mobilde menü içindedir; seçim `weekkit:lang` anahtarında saklanır ve sayfa yenilemeden uygulanır. Tarih, gün, ay, kategori, öneri, bildirim, onay ve erişilebilirlik metinleri dahil tüm arayüz çevrilidir.
@@ -38,7 +39,7 @@ weekKit; Pazartesi–Pazar, 06:00–24:00 arasındaki 18 saati saatlik dilimlere
   - **Bağlantı ve izin:** Bağlantı için Görüntüleme veya Düzenleme seçilir. Görüntüleyenler salt okunur tahta görür; düzenleyiciler saat ekleyebilir, güncelleyebilir, not yazabilir, tamamlandı işaretleyebilir ve silebilir.
   - **Canlı yayın:** Tüm değişiklikler Firestore `onSnapshot` ile anında yansır. Canlı güncelleme açık düzenleyicideki taslağı, imleci ve açık bitiş menüsünü bozmaz.
   - **Yönetim:** Sahip bağlantı iznini değiştirebilir, bağlantıyı yeni katılımlara kapatabilir, kişilerin rolünü değiştirebilir, kişiyi çıkarabilir, adı değiştirebilir veya paylaşımı silebilir.
-  - **Sade arayüz:** Yeni paylaşım ayrı bir pencerede oluşturulur; kartlar yalnızca ad, rol, tarih ve kısa istatistik gösterir. Seçili paylaşım kompakt bir çubukla (ad, tarih, rol, canlı durum, Ayarlar ve silme) temsil edilir; bağlantı, izin ve kişi ayarları yalnızca **Ayarlar** düğmesine basınca aşağı kayarak açılan panelde görünür. Hafta adı tahtada ikinci kez tekrarlanmaz.
+  - **Sade arayüz:** Yeni paylaşım ayrı bir pencerede oluşturulur; kartlar yalnızca ad, rol, tarih ve kısa istatistik gösterir. Seçili paylaşım kompakt bir çubukla (rol, canlı durum, Ayarlar ve silme) temsil edilir; hafta adı, tarih aralığı ve sahibi için yeniden adlandırma kalemi tahta başlığında (KPI’nın solunda) yer alır. Bağlantı, izin ve kişi ayarları yalnızca **Ayarlar** düğmesine basınca aşağı kayarak açılan panelde görünür.
 - **Yedekleme:** Tüm kişisel haftalar `weekkit-YYYY-MM-DD.json` olarak indirilir; içe aktarma doğrular ve temizler.
 - **Klavye & erişilebilirlik:** Ok tuşları, `Enter`, `Boşluk`, `Esc`, `Home/End`; görünür odak halkaları, ARIA etiketleri, `prefers-reduced-motion`, canlı bildirimler.
 - **Hafiflik:** Sabit gren kaplaması yok; seçim sırasında tablo yeniden kurulmaz; sürükleme önizlemesi `requestAnimationFrame` ile boyanır.
@@ -79,7 +80,7 @@ Firebase web yapılandırması kaynak kodda tutulmaz. `.env.example` dosyasını
 ## Firebase ve veri modeli
 
 - Proje: `hafta-tahtasi-a92aa` (eur3, Native mod). Yetkili alan adları: `localhost`, `ulaschnotexist.github.io`, `hafta-tahtasi-a92aa.firebaseapp.com`, `hafta-tahtasi-a92aa.web.app`. Yalnızca Google sağlayıcısı açıktır.
-- **Kişisel haftalar:** `users/{uid}/weeks/{YYYY-MM-DD}` → `{ cells, updatedAt }`. Hücre: `{ title, cat, done, note? }`. Yalnızca sahibi okur/yazar. Yerel depo anahtarı geriye dönük uyumluluk için `hafta-tahtasi:v1`’dir.
+- **Kişisel haftalar:** `users/{uid}/weeks/{YYYY-MM-DD}` → `{ cells, updatedAt }`. Hücre: `{ title, cat, done, note? }`. `note` isteğe bağlıdır; güvenli etiket ve renklerle sınırlandırılmış zengin HTML olarak saklanır, eski düz metin notlar da okunur. Yalnızca sahibi okur/yazar. Yerel depo anahtarı geriye dönük uyumluluk için `hafta-tahtasi:v1`’dir.
 - **Paylaşımlı haftalar:** `sharedWeeks/{shareId}` → `{ ownerUid, weekKey, title, cells, updatedAt, createdAt, linkRole, linkEnabled, memberUids, roles, members, updatedBy }`.
   - `weekKey`: tarihli haftada pazartesi (`YYYY-MM-DD`), boş haftada `""`.
   - `title`: 1–60 karakter, satır sonu içermez. Eski belgelerde alan yoksa istemci “53. Hafta / Week 53 / KW 53” veya “Genel Hafta / General week / Allgemeine Woche” gösterir.

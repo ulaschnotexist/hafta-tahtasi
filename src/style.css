@@ -1679,22 +1679,25 @@ p {
   z-index: 2;
   padding: 0 10px;
   border-bottom-color: transparent;
+  /* Kartın alt kenarı satır sınırındaki alt piksel çizgisini örtebilsin diye taşma açık;
+     metin zaten kendi içinde kırpılır. */
+  overflow: visible;
 }
 
 /*
- * Etkinlik kartı: hücrenin içinde kenarlardan boşluklu, yuvarlatılmış tek bir karttır.
+ * Etkinlik kartı: hücrenin içinde kenarlardan boşluklu, yumuşak köşeli tek bir karttır.
  * Ardışık saatlerin zemini birbirine değer; satır çizgileri kartın içinden geçmez.
- * Hücrenin alt çizgisi yalnızca kart varken kapatılır; kart silinince ızgara çizgileri geri gelir.
+ * Sütun çizgileri (hücrenin sağ kenarı) kartın arkasında kaybolmaz; kart silinince ızgara eski haline döner.
+ * Kartın arkasındaki hücre alt çizgisi şeffaftır; ::before bu 1px'i de boyayarak saatler arasında boşluk bırakmaz.
  */
 .cell.is-filled {
-  border-bottom-width: 0;
-  border-right-color: transparent;
+  border-bottom-color: transparent;
 }
 
 .cell.is-filled::before {
   content: '';
   position: absolute;
-  inset: 0 2px 0 3px;
+  inset: 0 2px -1px 3px;
   z-index: 0;
   background: var(--cat);
   border-left: 1.6px solid var(--ink);
@@ -1706,17 +1709,21 @@ p {
 .cell.is-filled.block-start::before {
   top: 3px;
   border-top: 1.6px solid var(--ink);
-  border-radius: 10px 10px 0 0;
+  border-radius: 14px 14px 0 0;
 }
 
 .cell.is-filled.block-end::before {
-  bottom: 3px;
+  bottom: 2px;
   border-bottom: 1.6px solid var(--ink);
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 14px 14px;
+}
+
+.cell.is-filled.block-end {
+  border-bottom-color: var(--rule);
 }
 
 .cell.is-filled.block-start.block-end::before {
-  border-radius: 10px;
+  border-radius: 14px;
 }
 
 .cell.is-filled:hover::before {
@@ -1809,15 +1816,16 @@ p {
 }
 
 .cell.is-selected:not(.is-filled) {
+  z-index: 2;
+  overflow: visible;
   background: transparent;
-  border-bottom-width: 0;
-  border-right-color: transparent;
+  border-bottom-color: transparent;
 }
 
 .cell.is-selected:not(.is-filled)::before {
   content: '';
   position: absolute;
-  inset: 0 2px 0 3px;
+  inset: 0 2px -1px 3px;
   z-index: 0;
   background: var(--yellow);
   border-left: 3px solid var(--ink);
@@ -1828,17 +1836,21 @@ p {
 .cell.is-selected:not(.is-filled).sel-start::before {
   top: 3px;
   border-top: 3px solid var(--ink);
-  border-radius: 10px 10px 0 0;
+  border-radius: 12px 12px 0 0;
 }
 
 .cell.is-selected:not(.is-filled).sel-end::before {
-  bottom: 3px;
+  bottom: 2px;
   border-bottom: 3px solid var(--ink);
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 12px 12px;
+}
+
+.cell.is-selected:not(.is-filled).sel-end {
+  border-bottom-color: var(--rule);
 }
 
 .cell.is-selected:not(.is-filled).sel-start.sel-end::before {
-  border-radius: 10px;
+  border-radius: 12px;
 }
 
 /* Seçili aralık: dolu blok */
@@ -2794,46 +2806,121 @@ kbd {
   background: var(--ink);
 }
 
-/* Düzenleyicideki küçük not alanı */
+/* Düzenleyicideki not önizleme tetikleyicisi: tıklanınca zengin metin not penceresi açılır */
 .editor-note-wrap {
   margin-top: 9px;
 }
 
-#activityNote {
-  display: block;
+.editor-note-trigger {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
   width: 100%;
-  height: 38px;
-  min-height: 38px;
-  max-height: 96px;
+  min-height: 40px;
+  max-height: 78px;
   padding: 9px 12px;
-  resize: none;
-  overflow-y: auto;
+  overflow: hidden;
   border: 1.4px solid var(--rule-strong);
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--paper);
   color: var(--ink);
-  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.editor-note-trigger:hover {
+  border-color: var(--ink);
+  background: #fffdf7;
+}
+
+.editor-note-trigger:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.editor-note-trigger-icon,
+.editor-note-trigger-edit {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--ink-soft);
+}
+
+.editor-note-trigger-edit {
+  color: var(--muted);
+}
+
+.editor-note-trigger-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.editor-note-trigger-edit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.editor-note-preview {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  max-height: 56px;
+  overflow: hidden;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.45;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
-#activityNote::placeholder {
+.editor-note-preview.is-empty {
   color: var(--muted);
-  opacity: 1;
+  white-space: normal;
 }
 
-#activityNote:focus {
-  outline: none;
-  border-color: var(--ink);
-  background: #fffdf7;
-  box-shadow: 3px 3px 0 var(--yellow);
+.editor-note-preview > :first-child {
+  margin-top: 0;
 }
 
-#activityNote:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+.editor-note-preview > :last-child {
+  margin-bottom: 0;
+}
+
+.editor-note-preview h1,
+.editor-note-preview h2,
+.editor-note-preview h3 {
+  margin: 2px 0;
+  font-family: var(--font-body);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.editor-note-preview h1 {
+  font-size: 15px;
+}
+
+.editor-note-preview h2 {
+  font-size: 14px;
+}
+
+.editor-note-preview h3 {
+  font-size: 13.5px;
+}
+
+.editor-note-preview ul,
+.editor-note-preview ol {
+  margin: 2px 0;
+  padding-left: 18px;
+}
+
+.editor-note-preview p,
+.editor-note-preview div {
+  margin: 2px 0;
 }
 
 .editor-submit {
@@ -3077,6 +3164,288 @@ kbd {
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 9px;
+}
+
+/* ---------- Not penceresi (zengin metin) ---------- */
+
+.note-dialog {
+  width: min(760px, calc(100vw - 28px));
+  overflow: hidden;
+}
+
+.note-dialog .modal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - 32px);
+  padding: 20px 22px 18px;
+}
+
+.note-card .modal-head {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
+.note-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 4px;
+  flex-shrink: 0;
+  padding: 6px 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.note-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.note-tool-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--rule-strong);
+}
+
+.note-tool {
+  display: inline-grid;
+  place-items: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1.4px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.note-tool:hover {
+  background: var(--paper-light);
+  border-color: var(--rule-strong);
+}
+
+.note-tool.is-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-light);
+}
+
+.note-tool-text {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.note-tool b,
+.note-tool i,
+.note-tool u,
+.note-tool s {
+  font-size: 14px;
+}
+
+.note-color-tool {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1.4px solid transparent;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.note-color-tool:hover {
+  background: var(--paper-light);
+  border-color: var(--rule-strong);
+}
+
+.note-color-tool:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.note-color-glyph {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 2px;
+  text-decoration-color: var(--ink);
+}
+
+.note-color-highlight .note-color-glyph {
+  background: linear-gradient(transparent 52%, var(--yellow-soft) 52%);
+  text-decoration-color: var(--yellow);
+}
+
+.note-color-tool input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.note-editor {
+  flex: 1 1 auto;
+  min-height: 230px;
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 14px 16px;
+  border: 1.5px solid var(--ink);
+  border-radius: 12px;
+  background: #fffdf7;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.6;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-editor:focus {
+  box-shadow: 3px 3px 0 var(--yellow);
+}
+
+.note-editor.is-empty::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.note-editor h1,
+.note-editor h2 {
+  margin: 0.45em 0 0.25em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: 0.01em;
+}
+
+.note-editor h1 {
+  font-size: 32px;
+}
+
+.note-editor h2 {
+  font-size: 25px;
+}
+
+.note-editor h3 {
+  margin: 0.55em 0 0.2em;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.note-editor p,
+.note-editor div {
+  margin: 0 0 0.45em;
+}
+
+.note-editor ul,
+.note-editor ol {
+  margin: 0.3em 0 0.55em;
+  padding-left: 22px;
+}
+
+.note-editor li {
+  margin: 0.15em 0;
+}
+
+.note-editor > :last-child {
+  margin-bottom: 0;
+}
+
+.note-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.note-actions-spacer {
+  flex: 1;
+}
+
+.note-clear-btn {
+  padding: 6px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--orange-deep);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.note-clear-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.note-actions .btn {
+  box-shadow: none;
+}
+
+.note-actions .btn-ink {
+  box-shadow: 3px 3px 0 rgba(23, 21, 18, 0.25);
+}
+
+@media (max-width: 620px) {
+  .note-dialog .modal-card {
+    padding: 16px;
+    gap: 10px;
+  }
+
+  .note-tool-sep {
+    display: none;
+  }
+
+  .note-toolbar {
+    gap: 4px 2px;
+    padding: 5px 6px;
+  }
+
+  .note-tool,
+  .note-color-tool {
+    min-width: 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0 5px;
+  }
+
+  .note-editor {
+    min-height: 190px;
+    padding: 12px 13px;
+    font-size: 14.5px;
+  }
+
+  .note-actions-spacer {
+    display: none;
+  }
+
+  .note-actions {
+    justify-content: flex-end;
+  }
+
+  .note-clear-btn {
+    margin-right: auto;
+  }
 }
 
 /* ---------- Toast ---------- */
