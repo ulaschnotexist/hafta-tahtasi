@@ -318,6 +318,7 @@ svg {
 }
 
 .site-head-actions {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -337,10 +338,11 @@ svg {
   color: var(--ink);
 }
 
-/* Giriş yapılmışsa başlıkta görünen ad + avatar bağlantısı */
+/* Giriş yapılmışsa başlıkta görünen ad + avatar düğmesi (tıklayınca hesap menüsü açılır) */
 .site-account-chip {
   display: inline-flex;
   align-items: center;
+  cursor: pointer;
   gap: 7px;
   max-width: 170px;
   padding: 4px 11px 4px 4px;
@@ -394,6 +396,185 @@ svg {
   width: 22px;
   height: 22px;
   font-size: 9.5px;
+}
+
+/* ---------- Hesap menüsü (weekKit içindeki MENÜ penceresiyle aynı estetik) ---------- */
+
+.site-account-pop.account-pop {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 820;
+  width: min(336px, calc(100vw - 24px));
+  padding: 10px;
+  border: 1.8px solid var(--ink);
+  border-radius: 16px;
+  background: var(--paper-light);
+  color: var(--ink);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+.site-account-pop .account-user {
+  display: flex;
+  flex-direction: column;
+}
+
+.site-account-pop .account-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 12px;
+  border-bottom: 1px dashed var(--rule-strong);
+}
+
+.site-account-pop .account-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1;
+}
+
+.site-account-pop .account-avatar img,
+.site-account-pop .avatar-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.site-account-pop .avatar-fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.site-account-pop .account-id-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.site-account-pop .account-id-text b {
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.site-account-pop .account-id-text small {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.site-account-pop .account-cloud {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border-bottom: 1px dashed var(--rule-strong);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.site-account-pop .account-cloud i {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-top: 3px;
+  border: 1.3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.site-account-pop .account-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-top: 4px;
+}
+
+.site-account-pop .menu-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.site-account-pop .menu-item:hover {
+  background: var(--paper-deep);
+}
+
+.site-account-pop .menu-item:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.site-account-pop .menu-item-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--paper);
+}
+
+.site-account-pop .menu-item-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.site-account-pop .menu-item b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.site-account-pop .menu-item small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+
+.site-account-pop .menu-item-danger b {
+  color: var(--orange-deep);
+}
+
+.site-account-pop .account-action:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .landing-nav-toggle {

@@ -26,6 +26,8 @@ import './shared.css';
 
 const IS_SHARED_PAGE = document.body.dataset.page === 'shared';
 const loginRequested = !IS_SHARED_PAGE && new URLSearchParams(window.location.search).get('login') === '1';
+const syncRequested = !IS_SHARED_PAGE && new URLSearchParams(window.location.search).get('sync') === '1';
+let pendingSyncToast = false;
 const incomingShareParam = new URLSearchParams(window.location.search).get('share');
 if (!IS_SHARED_PAGE && incomingShareParam) {
   // Eski/yanlış adrese gelen paylaşım bağlantılarını paylaşım sayfasına taşı.
@@ -274,6 +276,12 @@ const notePreview = $<HTMLSpanElement>('#notePreview');
 const noteDialog = $<HTMLDialogElement>('#noteDialog');
 const noteEditor = $<HTMLDivElement>('#noteEditor');
 const noteToolbar = $<HTMLDivElement>('#noteToolbar');
+const noteView = $<HTMLDivElement>('#noteView');
+const noteViewContent = $<HTMLDivElement>('#noteViewContent');
+const noteEditActions = $<HTMLDivElement>('#noteEditActions');
+const noteViewActions = $<HTMLDivElement>('#noteViewActions');
+const noteEditBtn = $<HTMLButtonElement>('#noteEditBtn');
+const noteViewCloseBtn = $<HTMLButtonElement>('#noteViewCloseBtn');
 const noteTextColor = $<HTMLInputElement>('#noteTextColor');
 const noteHighlightColor = $<HTMLInputElement>('#noteHighlightColor');
 const noteClearBtn = $<HTMLButtonElement>('#noteClearBtn');
@@ -313,6 +321,7 @@ const accountEmail = $<HTMLElement>('#accountEmail');
 const accountCloud = $<HTMLParagraphElement>('#accountCloud');
 const accountCloudText = $<HTMLSpanElement>('#accountCloudText');
 const syncNowBtn = $<HTMLButtonElement>('#syncNowBtn');
+const syncNowLabel = $<HTMLElement>('#syncNowLabel');
 const signOutBtn = $<HTMLButtonElement>('#signOutBtn');
 
 /* Sayfa düzeni & paylaşımlı haftalar */
@@ -420,6 +429,8 @@ let recentlyJoined: { id: string; at: number } | null = null;
 let shareSettingsOpen = false;
 let renamingShareId: string | null = null;
 let renameDraft = '';
+let editingCardShareId: string | null = null;
+let cardRenameDraft = '';
 let lastReadonlyNoticeAt = 0;
 let authResolved = false;
 
@@ -445,7 +456,10 @@ function isSafeNoteColor(value: string): boolean {
 }
 
 function cleanNoteNode(node: Node): void {
-  if (node.nodeType === Node.TEXT_NODE) return;
+  if (node.nodeType === Node.TEXT_NODE) {
+    if (node.nodeValue && node.nodeValue.includes('\u200b')) node.nodeValue = node.nodeValue.replace(/\u200b/g, '');
+    return;
+  }
   if (!(node instanceof HTMLElement)) {
     node.parentNode?.removeChild(node);
     return;
@@ -491,6 +505,11 @@ function cleanNoteNode(node: Node): void {
     }
   }
   for (const child of [...node.childNodes]) cleanNoteNode(child);
+  if (['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SPAN', 'FONT'].includes(tag)
+    && (node.textContent ?? '').replace(/\u200b/g, '').length === 0
+    && !node.querySelector('br')) {
+    node.remove();
+  }
 }
 
 /** Not HTML'ini güvenli etiket ve renklerle sınırlar; girdi uzunluğunda kullanıcıya görünen bir sınır yoktur. */
@@ -936,7 +955,8 @@ function renderCloudStatusUI(): void {
 
   const busy = cloudState === 'syncing';
   syncNowBtn.disabled = busy;
-  syncNowBtn.textContent = busy ? t('auth.syncing') : t('auth.syncNow');
+  syncNowBtn.setAttribute('aria-busy', String(busy));
+  syncNowLabel.textContent = busy ? t('auth.syncing') : t('auth.syncNow');
 }
 
 function setCloudState(state: CloudState, errorText = ''): void {
@@ -1059,7 +1079,9 @@ function handleCloudUser(user: CloudUser | null): void {
     renderSharedHub();
     void consumePendingShare();
   }
-  void runFullCloudSync();
+  const manualSync = pendingSyncToast;
+  pendingSyncToast = false;
+  void runFullCloudSync({ manual: manualSync });
 }
 
 function scheduleCloudFlush(delay = 650): void {
@@ -1465,9 +1487,30 @@ function renderWeekHeader(): void {
   const room = activeSharedRoom();
   const monday = boardMonday();
   const nowKey = currentWeekKey();
+  const isOwner = Boolean(room && room.ownerUid === activeUid);
+  const editingTitle = Boolean(room && isOwner && renamingShareId === room.id);
+
+  if (editingTitle && room) {
+    if (document.activeElement !== boardTitle) boardTitle.textContent = renameDraft;
+    boardTitle.contentEditable = 'true';
+    boardTitle.spellcheck = false;
+    boardTitle.classList.add('is-editing');
+    boardTitle.setAttribute('role', 'textbox');
+    boardTitle.setAttribute('aria-label', t('share.rename.inputAria'));
+    boardTitle.setAttribute('aria-multiline', 'false');
+  } else {
+    boardTitle.removeAttribute('contenteditable');
+    boardTitle.removeAttribute('spellcheck');
+    boardTitle.removeAttribute('role');
+    boardTitle.removeAttribute('aria-label');
+    boardTitle.removeAttribute('aria-multiline');
+    boardTitle.classList.remove('is-editing');
+    if (room) boardTitle.textContent = shareDisplayTitle(room);
+    else if (monday) boardTitle.textContent = weekLabel(isoWeekNumber(monday));
+  }
+  boardTitle.classList.toggle('is-editable', Boolean(room && isOwner && !editingTitle));
 
   if (room) {
-    boardTitle.textContent = shareDisplayTitle(room);
     weekRange.textContent = monday ? formatWeekRange(monday) : t('share.blankSub');
     if (!monday) {
       weekStatus.textContent = t('status.blank');
@@ -1480,7 +1523,6 @@ function renderWeekHeader(): void {
       todayBtn.disabled = key === nowKey;
     }
   } else if (monday) {
-    boardTitle.textContent = weekLabel(isoWeekNumber(monday));
     weekRange.textContent = formatWeekRange(monday);
     if (weekKey === nowKey) weekStatus.textContent = t('status.current');
     else if (weekKey < nowKey) weekStatus.textContent = t('status.past');
@@ -1506,15 +1548,57 @@ function renderWeekTitleEdit(room: SharedRoom | null): void {
   }
   boardTitleEdit.hidden = false;
   if (renamingShareId === room.id) {
-    boardTitleEdit.innerHTML = `<span class="sd-rename week-title-rename">
-      <label class="sr-only" for="shareRenameInput">${escapeHtml(t('share.rename.inputAria'))}</label>
-      <input id="shareRenameInput" type="text" maxlength="60" value="${escapeHtml(renameDraft)}" autocomplete="off" />
-      <button type="button" class="btn btn-ink btn-xs" data-shared-action="save-title">${escapeHtml(t('share.rename.save'))}</button>
-      <button type="button" class="btn btn-ghost btn-xs" data-shared-action="cancel-title">${escapeHtml(t('share.rename.cancel'))}</button>
-    </span>`;
+    boardTitleEdit.innerHTML = `<span class="week-title-hint">${escapeHtml(t('share.rename.hint'))}</span>`;
   } else {
     boardTitleEdit.innerHTML = `<button type="button" class="sd-icon-btn" data-shared-action="rename-share" aria-label="${escapeHtml(t('share.rename.button'))}" title="${escapeHtml(t('share.rename.button'))}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg></button>`;
   }
+}
+
+/** Tek satırlık başlık alanında düz metin yapıştırır ve en fazla 60 karakter tutar. */
+function insertPlainTitleText(el: HTMLElement, raw: string, maxLength: number): boolean {
+  const sel = window.getSelection();
+  const active = sel && sel.rangeCount > 0 && el.contains(sel.getRangeAt(0).commonAncestorContainer)
+    ? sel.getRangeAt(0)
+    : null;
+  const total = (el.textContent ?? '').length;
+  const selectedLen = active ? active.toString().length : 0;
+  const allowed = Math.max(0, maxLength - (total - selectedLen));
+  const text = raw.replace(/[\r\n]+/g, ' ').slice(0, allowed);
+  if (!text) return false;
+  if (active) {
+    active.deleteContents();
+    const node = document.createTextNode(text);
+    active.insertNode(node);
+    active.setStartAfter(node);
+    active.collapse(true);
+    sel?.removeAllRanges();
+    sel?.addRange(active);
+  } else {
+    el.textContent = `${(el.textContent ?? '').slice(0, Math.max(0, maxLength - text.length))}${text}`;
+  }
+  return true;
+}
+
+function truncateInlineTitle(el: HTMLElement, maxLength: number): void {
+  const raw = (el.textContent ?? '').replace(/[\r\n]+/g, ' ');
+  if (raw.length <= maxLength) return;
+  el.textContent = raw.slice(0, maxLength);
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(false);
+  const sel = window.getSelection();
+  sel?.removeAllRanges();
+  sel?.addRange(range);
+}
+
+function focusInlineTitle(el: HTMLElement, selectAll = true): void {
+  el.focus({ preventScroll: true });
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  if (!selectAll) range.collapse(false);
+  const sel = window.getSelection();
+  sel?.removeAllRanges();
+  sel?.addRange(range);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1823,27 +1907,185 @@ function renderEditor(options: { live?: boolean } = {}): void {
 
 /* ---------- Not önizlemesi & zengin metin not penceresi ---------- */
 
-function renderNotePreview(): void {
-  const note = sanitizeRichNote(draft.note);
-  const hasNote = note.length > 0;
-  notePreview.classList.toggle('is-empty', !hasNote);
-  if (hasNote) {
-    notePreview.innerHTML = note;
-    const plain = notePlainText(note);
-    noteTrigger.setAttribute('aria-label', `${t('editor.noteLabel')}: ${plain.slice(0, 140)}`);
-  } else {
-    notePreview.textContent = t('editor.notePlaceholder');
-    noteTrigger.setAttribute('aria-label', t('editor.notePlaceholder'));
+type NoteDialogMode = 'view' | 'edit';
+type NoteFormat = 'bold' | 'italic' | 'underline' | 'strike';
+
+const NOTE_FORMATS: NoteFormat[] = ['bold', 'italic', 'underline', 'strike'];
+const NOTE_FORMAT_TAG: Record<NoteFormat, string> = { bold: 'B', italic: 'I', underline: 'U', strike: 'S' };
+const NOTE_TAG_TO_FORMAT: Record<string, NoteFormat> = {
+  B: 'bold', STRONG: 'bold', I: 'italic', EM: 'italic', U: 'underline', S: 'strike', STRIKE: 'strike',
+};
+const NOTE_WORD_RE = /[\p{L}\p{N}_'’-]/u;
+const ZERO_WIDTH = '\u200b';
+
+let noteDialogMode: NoteDialogMode = 'edit';
+let noteSavedRange: Range | null = null;
+
+interface NoteHistorySnapshot {
+  html: string;
+  start: number;
+  end: number;
+}
+let noteHistory: NoteHistorySnapshot[] = [];
+let noteHistoryIndex = -1;
+
+/** Kaydedilmiş notu düzenleyicide tutarlı, anlamsal etiketlere (b/i/u/s) dönüştürür. */
+function normalizeNoteContent(html: string): string {
+  const template = document.createElement('template');
+  template.innerHTML = sanitizeRichNote(html);
+  const root = template.content;
+
+  for (const el of [...root.querySelectorAll<HTMLElement>('span,font')]) {
+    const style = el.style;
+    const formats: NoteFormat[] = [];
+    const weight = style.fontWeight;
+    if (weight === 'bold' || Number(weight) >= 600) formats.push('bold');
+    if (style.fontStyle === 'italic') formats.push('italic');
+    const deco = `${style.textDecorationLine ?? ''} ${style.textDecoration ?? ''}`;
+    if (/underline/.test(deco)) formats.push('underline');
+    if (/line-through/.test(deco)) formats.push('strike');
+    const color = style.color;
+    const bg = style.backgroundColor;
+    if (!formats.length && !color && !bg) {
+      const parent = el.parentNode;
+      if (!parent) continue;
+      while (el.firstChild) parent.insertBefore(el.firstChild, el);
+      parent.removeChild(el);
+      continue;
+    }
+    const frag = document.createDocumentFragment();
+    while (el.firstChild) frag.append(el.firstChild);
+    let node: Node = frag;
+    if (color || bg) {
+      const span = document.createElement('span');
+      if (color) span.style.color = color;
+      if (bg) span.style.backgroundColor = bg;
+      span.append(node);
+      node = span;
+    }
+    for (const fmt of formats) {
+      const tag = document.createElement(NOTE_FORMAT_TAG[fmt]);
+      tag.append(node);
+      node = tag;
+    }
+    el.replaceWith(node);
   }
+
+  for (const [selector, tag] of [['strong', 'B'], ['em', 'I'], ['strike', 'S']] as const) {
+    for (const el of [...root.querySelectorAll(selector)]) {
+      const repl = document.createElement(tag);
+      while (el.firstChild) repl.append(el.firstChild);
+      el.replaceWith(repl);
+    }
+  }
+
+  for (const el of [...root.querySelectorAll('b,i,u,s,span')].reverse()) {
+    if ((el.textContent ?? '').replace(new RegExp(ZERO_WIDTH, 'g'), '').length === 0 && !el.querySelector('br')) el.remove();
+  }
+
+  const host = document.createElement('div');
+  host.append(root);
+  return host.innerHTML;
 }
 
-let noteSavedRange: Range | null = null;
+function noteTextLength(): number {
+  return (noteEditor.textContent ?? '').length;
+}
+
+function notePointOffset(container: Node, offset: number): number {
+  const pre = document.createRange();
+  pre.selectNodeContents(noteEditor);
+  pre.setEnd(container, offset);
+  return pre.toString().length;
+}
+
+function rangeToNoteOffsets(range: Range): { start: number; end: number } | null {
+  const sc = range.startContainer;
+  const ec = range.endContainer;
+  if (sc !== noteEditor && !noteEditor.contains(sc)) return null;
+  if (ec !== noteEditor && !noteEditor.contains(ec)) return null;
+  const start = notePointOffset(sc, range.startOffset);
+  const end = notePointOffset(ec, range.endOffset);
+  return end >= start ? { start, end } : { start: end, end: start };
+}
+
+function noteOffsetsToRange(start: number, end: number): Range {
+  const range = document.createRange();
+  const total = noteTextLength();
+  const s = Math.max(0, Math.min(start, total));
+  const e = Math.max(s, Math.min(end, total));
+  const texts: Text[] = [];
+  const walker = document.createTreeWalker(noteEditor, NodeFilter.SHOW_TEXT);
+  let n: Node | null;
+  while ((n = walker.nextNode())) texts.push(n as Text);
+  if (!texts.length) {
+    range.selectNodeContents(noteEditor);
+    range.collapse(false);
+    return range;
+  }
+  let pos = 0;
+  let startNode: Text | null = null;
+  let endNode: Text | null = null;
+  let startOff = 0;
+  let endOff = 0;
+  for (const text of texts) {
+    const len = text.data.length;
+    if (!startNode && s < pos + len) {
+      startNode = text;
+      startOff = s - pos;
+    }
+    if (!endNode && e <= pos + len) {
+      endNode = text;
+      endOff = e - pos;
+    }
+    pos += len;
+  }
+  const last = texts[texts.length - 1];
+  if (!startNode) {
+    startNode = last;
+    startOff = last.data.length;
+  }
+  if (s === e) {
+    endNode = startNode;
+    endOff = startOff;
+  } else if (!endNode) {
+    endNode = last;
+    endOff = last.data.length;
+  }
+  range.setStart(startNode, Math.max(0, Math.min(startOff, startNode.data.length)));
+  range.setEnd(endNode, Math.max(0, Math.min(endOff, endNode.data.length)));
+  return range;
+}
+
+function setNoteSelectionOffsets(start: number, end: number): void {
+  const range = noteOffsetsToRange(start, end);
+  const sel = window.getSelection();
+  if (sel) {
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  noteSavedRange = range.cloneRange();
+}
+
+function noteSelectionOffsets(): { start: number; end: number } {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    const offs = rangeToNoteOffsets(sel.getRangeAt(0));
+    if (offs) return offs;
+  }
+  const end = noteTextLength();
+  return { start: end, end };
+}
 
 function saveNoteSelection(): void {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
   const range = sel.getRangeAt(0);
-  if (noteEditor.contains(range.commonAncestorContainer)) noteSavedRange = range.cloneRange();
+  const sc = range.startContainer;
+  const ec = range.endContainer;
+  if ((sc === noteEditor || noteEditor.contains(sc)) && (ec === noteEditor || noteEditor.contains(ec))) {
+    noteSavedRange = range.cloneRange();
+  }
 }
 
 function restoreNoteSelection(): void {
@@ -1851,107 +2093,825 @@ function restoreNoteSelection(): void {
   const sel = window.getSelection();
   if (!sel) return;
   sel.removeAllRanges();
-  if (noteSavedRange && noteEditor.contains(noteSavedRange.commonAncestorContainer)) {
-    sel.addRange(noteSavedRange);
-  } else {
-    const range = document.createRange();
-    range.selectNodeContents(noteEditor);
-    range.collapse(false);
-    sel.addRange(range);
-  }
-}
-
-function syncNoteEmptyState(): void {
-  const empty = (noteEditor.textContent ?? '').replace(/\u200b/g, '').trim().length === 0 && !noteEditor.querySelector('li, h1, h2, h3');
-  noteEditor.classList.toggle('is-empty', empty);
-  noteClearBtn.disabled = empty;
-}
-
-function updateNoteToolbar(): void {
-  noteToolbar.querySelectorAll<HTMLButtonElement>('[data-note-cmd]').forEach((btn) => {
-    const cmd = btn.dataset.noteCmd ?? '';
-    let active = false;
+  if (noteSavedRange && (noteSavedRange.startContainer === noteEditor || noteEditor.contains(noteSavedRange.startContainer))) {
     try {
-      if (['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'].includes(cmd)) {
-        active = document.queryCommandState(cmd);
-      }
+      sel.addRange(noteSavedRange);
+      return;
     } catch {
-      active = false;
+      /* yoksay */
     }
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
-
-  let block = '';
-  try {
-    block = String(document.queryCommandValue('formatBlock') || '').toLowerCase();
-  } catch {
-    block = '';
   }
-  noteToolbar.querySelectorAll<HTMLButtonElement>('[data-note-block]').forEach((btn) => {
-    const value = btn.dataset.noteBlock ?? '';
-    const active = value === 'p' ? block === 'p' || block === 'div' || block === '' : block === value;
-    btn.classList.toggle('is-active', active);
-    btn.setAttribute('aria-pressed', String(active));
-  });
+  const end = noteTextLength();
+  sel.addRange(noteOffsetsToRange(end, end));
 }
 
-function applyNoteCommand(command: string, value?: string): void {
-  restoreNoteSelection();
-  // Kalın/italik gibi biçimlerde anlamsal etiketler (<b>, <i>, <u>, <s>) üret;
-  // renklerde satır içi stille çalış.
-  const useCss = command === 'foreColor' || command === 'hiliteColor' || command === 'backColor';
+function currentNoteRange(): Range | null {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    const range = sel.getRangeAt(0);
+    const sc = range.startContainer;
+    if (sc === noteEditor || noteEditor.contains(sc)) return range;
+  }
+  if (noteSavedRange && (noteSavedRange.startContainer === noteEditor || noteEditor.contains(noteSavedRange.startContainer))) {
+    return noteSavedRange;
+  }
+  return null;
+}
+
+function noteElementHasFormat(el: HTMLElement, format: NoteFormat): boolean {
+  const tagFmt = NOTE_TAG_TO_FORMAT[el.tagName];
+  if (tagFmt === format) return true;
+  if (el.tagName === 'SPAN') {
+    const st = el.style;
+    if (format === 'bold') return st.fontWeight === 'bold' || Number(st.fontWeight) >= 600;
+    if (format === 'italic') return st.fontStyle === 'italic';
+    const deco = `${st.textDecorationLine} ${st.textDecoration}`;
+    if (format === 'underline') return /underline/.test(deco);
+    if (format === 'strike') return /line-through/.test(deco);
+  }
+  return false;
+}
+
+function noteAncestorWithFormat(node: Node, format: NoteFormat): HTMLElement | null {
+  let cur: Node | null = node;
+  while (cur && cur !== noteEditor) {
+    if (cur instanceof HTMLElement && noteElementHasFormat(cur, format)) return cur;
+    cur = cur.parentNode;
+  }
+  return null;
+}
+
+function noteAncestorMatching(node: Node, tags: string[]): HTMLElement | null {
+  let cur: Node | null = node;
+  while (cur && cur !== noteEditor) {
+    if (cur instanceof HTMLElement && tags.includes(cur.tagName)) return cur;
+    cur = cur.parentNode;
+  }
+  return null;
+}
+
+/** Range sınırı bir öğe düğümüyse (ör. liste) içindeki ilk/son metin düğümüne iner. */
+function noteBoundaryNode(container: Node, offset: number, preferPrevious = false): Node {
+  let cur: Node | null = container;
+  let off = offset;
+  let guard = 0;
+  while (cur && guard++ < 40) {
+    if (cur.nodeType === Node.TEXT_NODE) return cur;
+    if (!(cur instanceof HTMLElement)) break;
+    const kids: NodeListOf<ChildNode> = cur.childNodes;
+    if (!kids.length) return cur;
+    let idx = Math.min(off, kids.length);
+    if (preferPrevious) {
+      if (idx > 0) idx -= 1;
+    } else if (idx >= kids.length) {
+      idx = kids.length - 1;
+    }
+    const child: ChildNode | undefined = kids[idx];
+    if (!child) return cur;
+    if (child.nodeType === Node.TEXT_NODE) return child;
+    cur = child;
+    off = 0;
+  }
+  return cur ?? container;
+}
+
+function noteLeafBlockAtNode(node: Node): HTMLElement | null {
+  let cur: Node | null = node;
+  while (cur && cur !== noteEditor) {
+    if (cur instanceof HTMLElement && ['P', 'DIV', 'H1', 'H2', 'H3', 'LI'].includes(cur.tagName)) return cur;
+    cur = cur.parentNode;
+  }
+  return null;
+}
+
+function noteSelectionAllFormatted(start: number, end: number, format: NoteFormat): boolean {
+  if (end <= start) return false;
+  const walker = document.createTreeWalker(noteEditor, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  let pos = 0;
+  let checked = false;
+  while ((node = walker.nextNode())) {
+    const text = node as Text;
+    const len = text.data.length;
+    const nodeStart = pos;
+    const nodeEnd = pos + len;
+    pos = nodeEnd;
+    if (nodeEnd <= start || nodeStart >= end) continue;
+    const from = Math.max(start, nodeStart) - nodeStart;
+    const to = Math.min(end, nodeEnd) - nodeStart;
+    const slice = text.data.slice(from, to).replace(new RegExp(ZERO_WIDTH, 'g'), '');
+    if (!slice) continue;
+    checked = true;
+    if (!noteAncestorWithFormat(text, format)) return false;
+  }
+  return checked;
+}
+
+function noteWordRangeAt(text: string, offset: number): { start: number; end: number } | null {
+  const isWord = (ch: string): boolean => NOTE_WORD_RE.test(ch);
+  let start = offset;
+  let end = offset;
+  while (start > 0 && isWord(text[start - 1] ?? '')) start--;
+  while (end < text.length && isWord(text[end] ?? '')) end++;
+  return end > start ? { start, end } : null;
+}
+
+function unwrapNoteElement(el: HTMLElement): void {
+  const parent = el.parentNode;
+  if (!parent) return;
+  while (el.firstChild) parent.insertBefore(el.firstChild, el);
+  parent.removeChild(el);
+}
+
+const NOTE_INLINE_SELECTOR = 'b,strong,i,em,u,s,strike,span,font';
+
+function noteSpanHasOnlyColors(span: HTMLElement): boolean {
+  for (let i = 0; i < span.style.length; i++) {
+    const prop = span.style.item(i);
+    if (prop !== 'color' && prop !== 'background-color') return false;
+  }
+  return true;
+}
+
+function pruneEmptyNoteInline(container: Node): void {
+  const list = container instanceof DocumentFragment
+    ? container.querySelectorAll<HTMLElement>(NOTE_INLINE_SELECTOR)
+    : (container as HTMLElement).querySelectorAll<HTMLElement>(NOTE_INLINE_SELECTOR);
+  for (const el of [...list].reverse()) {
+    if (!el.parentNode) continue;
+    if (el.tagName === 'SPAN') {
+      if (!noteSpanHasOnlyColors(el)) {
+        const color = el.style.color;
+        const bg = el.style.backgroundColor;
+        el.removeAttribute('style');
+        if (color) el.style.color = color;
+        if (bg) el.style.backgroundColor = bg;
+      }
+      if (!el.getAttribute('style')) {
+        unwrapNoteElement(el);
+        continue;
+      }
+    } else if (el.tagName === 'B' || el.tagName === 'I' || el.tagName === 'U' || el.tagName === 'S' || el.tagName === 'STRIKE') {
+      el.removeAttribute('style');
+    }
+    if ((el.textContent ?? '').length === 0 && !el.querySelector('br')) el.remove();
+  }
+}
+
+/** Zero-width biçim işaretlerini yazı başlayınca temizler; imleç konumunu korur. */
+function cleanupNoteDomPreserveSelection(): void {
+  const hasZeroWidth = (noteEditor.textContent ?? '').includes(ZERO_WIDTH);
+  let needsPrune = false;
+  if (!hasZeroWidth) {
+    for (const el of noteEditor.querySelectorAll<HTMLElement>(NOTE_INLINE_SELECTOR)) {
+      if (el.tagName === 'SPAN' && !noteSpanHasOnlyColors(el)) { needsPrune = true; break; }
+      if (el.tagName === 'SPAN' && !el.getAttribute('style')) { needsPrune = true; break; }
+      if (el.tagName !== 'SPAN' && el.hasAttribute('style')) { needsPrune = true; break; }
+      if ((el.textContent ?? '').length === 0 && !el.querySelector('br')) { needsPrune = true; break; }
+    }
+    if (!needsPrune) return;
+    pruneEmptyNoteInline(noteEditor);
+    return;
+  }
+  const sel = window.getSelection();
+  let offs: { start: number; end: number } | null = null;
+  if (sel && sel.rangeCount > 0) {
+    const r = sel.getRangeAt(0);
+    if (r.startContainer === noteEditor || noteEditor.contains(r.startContainer)) offs = rangeToNoteOffsets(r);
+  }
+  const hasRealText = (noteEditor.textContent ?? '').replace(new RegExp(ZERO_WIDTH, 'g'), '').length > 0;
+  if (!hasRealText) {
+    pruneEmptyNoteInline(noteEditor);
+    return;
+  }
+  let removedBeforeStart = 0;
+  let removedBeforeEnd = 0;
+  const walker = document.createTreeWalker(noteEditor, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  let pos = 0;
+  const updates: { text: Text; data: string }[] = [];
+  while ((node = walker.nextNode())) {
+    const text = node as Text;
+    const data = text.data;
+    if (data.includes(ZERO_WIDTH)) {
+      for (let i = 0; i < data.length; i++) {
+        if (data[i] !== ZERO_WIDTH) continue;
+        const g = pos + i;
+        if (offs) {
+          if (g < offs.start) removedBeforeStart++;
+          else if (g < offs.end) removedBeforeEnd++;
+        }
+      }
+      updates.push({ text, data: data.replace(new RegExp(ZERO_WIDTH, 'g'), '') });
+    }
+    pos += data.length;
+  }
+  for (const u of updates) u.text.data = u.data;
+  pruneEmptyNoteInline(noteEditor);
+  noteEditor.normalize();
+  if (offs) {
+    const newStart = Math.max(0, offs.start - removedBeforeStart);
+    const newEnd = Math.max(newStart, offs.end - removedBeforeEnd);
+    setNoteSelectionOffsets(newStart, newEnd);
+  }
+}
+
+function stripAllNoteInline(container: Node): void {
+  for (let pass = 0; pass < 6; pass++) {
+    const els: HTMLElement[] = [];
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT);
+    let n: Node | null;
+    while ((n = walker.nextNode())) {
+      const el = n as HTMLElement;
+      if (['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'SPAN', 'FONT'].includes(el.tagName)) els.push(el);
+    }
+    if (!els.length) break;
+    for (const el of els) unwrapNoteElement(el);
+  }
+}
+
+function noteTransformRange(start: number, end: number, transform: (fragment: DocumentFragment) => void): void {
+  const range = noteOffsetsToRange(start, end);
+  if (range.collapsed) return;
+  const fragment = range.extractContents();
+  transform(fragment);
+  pruneEmptyNoteInline(fragment);
+  range.insertNode(fragment);
+  noteEditor.normalize();
+}
+
+function splitFormatAncestorAtCaret(el: HTMLElement, caret: number): void {
+  const range = noteOffsetsToRange(caret, caret);
+  const parent = el.parentNode;
+  if (!parent) return;
+  if (!el.contains(range.startContainer) && range.startContainer !== el) {
+    setNoteSelectionOffsets(caret, caret);
+    return;
+  }
+  const after = document.createRange();
+  after.setStart(range.startContainer, range.startOffset);
+  after.setEnd(el, el.childNodes.length);
+  const suffix = after.extractContents();
+  const marker = document.createTextNode(ZERO_WIDTH);
+  parent.insertBefore(marker, el.nextSibling);
+  if ((suffix.textContent ?? '').replace(new RegExp(ZERO_WIDTH, 'g'), '').length > 0 || suffix.querySelector('br')) {
+    const right = el.cloneNode(false) as HTMLElement;
+    right.append(suffix);
+    parent.insertBefore(right, marker.nextSibling);
+  }
+  setNoteSelectionOffsets(caret + 1, caret + 1);
+}
+
+function insertZeroWidthMarker(format: NoteFormat, caret: number): void {
+  const range = noteOffsetsToRange(caret, caret);
+  const tag = document.createElement(NOTE_FORMAT_TAG[format]);
+  tag.append(document.createTextNode(ZERO_WIDTH));
+  range.insertNode(tag);
+  setNoteSelectionOffsets(caret + 1, caret + 1);
+}
+
+function noteFormatCommand(format: NoteFormat): string {
+  return format === 'strike' ? 'strikeThrough' : format;
+}
+
+function runNativeNoteCommand(command: string, value?: string, useCss = false): boolean {
   try {
     document.execCommand('styleWithCSS', false, useCss ? 'true' : 'false');
   } catch {
     /* yoksay */
   }
   try {
-    document.execCommand(command, false, value);
+    return document.execCommand(command, false, value);
   } catch {
-    /* yoksay */
+    return false;
   }
-  saveNoteSelection();
-  updateNoteToolbar();
-  syncNoteEmptyState();
+}
+
+function toggleInlineFormat(format: NoteFormat): void {
+  restoreNoteSelection();
+  const range = currentNoteRange();
+  if (!range) return;
+  const offs = rangeToNoteOffsets(range);
+  if (!offs) return;
+  if (offs.start === offs.end) {
+    const text = noteEditor.textContent ?? '';
+    const word = noteWordRangeAt(text, offs.start);
+    if (!word) {
+      const ancestor = noteAncestorWithFormat(range.startContainer, format);
+      if (ancestor) {
+        splitFormatAncestorAtCaret(ancestor, offs.start);
+        afterNoteEdit();
+        return;
+      }
+      insertZeroWidthMarker(format, offs.start);
+      afterNoteEdit();
+      return;
+    }
+    const caret = offs.start;
+    setNoteSelectionOffsets(word.start, word.end);
+    noteEditor.focus({ preventScroll: true });
+    runNativeNoteCommand(noteFormatCommand(format));
+    setNoteSelectionOffsets(caret, caret);
+    afterNoteEdit();
+    return;
+  }
+  noteEditor.focus({ preventScroll: true });
+  runNativeNoteCommand(noteFormatCommand(format));
+  afterNoteEdit();
+}
+
+function applyNoteColor(kind: 'color' | 'background', value: string): void {
+  restoreNoteSelection();
+  const range = currentNoteRange();
+  if (!range) return;
+  const offs = rangeToNoteOffsets(range);
+  if (!offs) return;
+  const text = noteEditor.textContent ?? '';
+  let start = offs.start;
+  let end = offs.end;
+  let caret: number | null = null;
+  if (start === end) {
+    const word = noteWordRangeAt(text, start);
+    if (!word) {
+      const marker = document.createElement('span');
+      if (kind === 'color') marker.style.color = value;
+      else marker.style.backgroundColor = value;
+      marker.append(document.createTextNode(ZERO_WIDTH));
+      noteOffsetsToRange(start, start).insertNode(marker);
+      setNoteSelectionOffsets(start + 1, start + 1);
+      afterNoteEdit();
+      return;
+    }
+    caret = start;
+    start = word.start;
+    end = word.end;
+  }
+  setNoteSelectionOffsets(start, end);
+  noteEditor.focus({ preventScroll: true });
+  if (kind === 'color') {
+    runNativeNoteCommand('foreColor', value, true);
+  } else {
+    const ok = runNativeNoteCommand('hiliteColor', value, true);
+    if (!ok) runNativeNoteCommand('backColor', value, true);
+  }
+  if (caret !== null) setNoteSelectionOffsets(caret, caret);
+  afterNoteEdit();
+}
+
+/** Tarayıcının başlık/paragraf içine hapsettiği listeleri bloğun dışına çıkarır. */
+function fixNestedNoteLists(): void {
+  for (let pass = 0; pass < 4; pass++) {
+    let moved = false;
+    for (const list of [...noteEditor.querySelectorAll<HTMLElement>('ul,ol')]) {
+      let parent = list.parentElement;
+      while (parent && parent !== noteEditor && ['H1', 'H2', 'H3', 'P', 'DIV'].includes(parent.tagName)) {
+        const grand = parent.parentNode;
+        if (!grand) break;
+        grand.insertBefore(list, parent.nextSibling);
+        if ((parent.textContent ?? '').trim().length === 0 && !parent.querySelector('br')) parent.remove();
+        moved = true;
+        parent = grand instanceof HTMLElement && grand !== noteEditor && ['H1', 'H2', 'H3', 'P', 'DIV'].includes(grand.tagName) ? grand : null;
+      }
+    }
+    if (!moved) break;
+  }
+}
+
+function noteLeafBlocks(): { el: HTMLElement; start: number; end: number }[] {
+  const out: { el: HTMLElement; start: number; end: number }[] = [];
+  for (const el of noteEditor.querySelectorAll<HTMLElement>('p,div,h1,h2,h3,li')) {
+    if (el.querySelector('p,div,h1,h2,h3,li')) continue;
+    const start = notePointOffset(el, 0);
+    out.push({ el, start, end: start + (el.textContent ?? '').length });
+  }
+  return out;
+}
+
+function noteRebuildListWithout(listEl: HTMLElement, selected: Set<HTMLElement>): void {
+  const parent = listEl.parentNode;
+  if (!parent) return;
+  const sequence: Node[] = [];
+  let group: HTMLElement | null = null;
+  for (const child of [...listEl.childNodes]) {
+    if (child instanceof HTMLElement && child.tagName === 'LI' && selected.has(child)) {
+      group = null;
+      const block = document.createElement('div');
+      while (child.firstChild) block.append(child.firstChild);
+      if (!block.firstChild) block.append(document.createElement('br'));
+      sequence.push(block);
+    } else if (child instanceof HTMLElement && child.tagName === 'LI') {
+      if (!group) {
+        group = document.createElement(listEl.tagName.toLowerCase());
+        sequence.push(group);
+      }
+      group.append(child);
+    } else if (child.nodeType === Node.TEXT_NODE && !(child.textContent ?? '').trim()) {
+      continue;
+    } else {
+      if (!group) {
+        group = document.createElement(listEl.tagName.toLowerCase());
+        sequence.push(group);
+      }
+      const li = document.createElement('li');
+      li.append(child);
+      group.append(li);
+    }
+  }
+  for (const node of sequence) parent.insertBefore(node, listEl);
+  listEl.remove();
+}
+
+function runNoteListCommand(command: string): void {
+  restoreNoteSelection();
+  const range = currentNoteRange();
+  if (!range) return;
+  const offs = rangeToNoteOffsets(range);
+  if (!offs) return;
+  const target = command === 'insertOrderedList' ? 'OL' : 'UL';
+  noteEditor.focus({ preventScroll: true });
+
+  // Blok kapsayıcısı olmayan düz metni önce bir bloğa al.
+  const hasBlock = noteEditor.querySelector('p,div,h1,h2,h3,li');
+  if (!hasBlock) {
+    const wrapper = document.createElement('div');
+    while (noteEditor.firstChild) wrapper.append(noteEditor.firstChild);
+    if (!wrapper.firstChild) wrapper.append(document.createElement('br'));
+    noteEditor.append(wrapper);
+  }
+
+  const start = offs.start;
+  const end = offs.end;
+  let blocks: HTMLElement[];
+  if (start === end) {
+    const anchor = noteBoundaryNode(range.startContainer, range.startOffset);
+    const block = noteLeafBlockAtNode(anchor);
+    blocks = block ? [block] : [];
+  } else {
+    blocks = noteLeafBlocks()
+      .filter((b) => b.end > start && b.start < end)
+      .map((b) => b.el);
+  }
+  if (!blocks.length) {
+    const all = noteLeafBlocks();
+    if (all.length) blocks = start === 0 && end === 0 ? [all[0].el] : [];
+  }
+  if (!blocks.length) return;
+
+  const firstLI = blocks.find((b) => b.tagName === 'LI') ?? null;
+  const firstList = firstLI?.parentElement && [ 'UL', 'OL' ].includes(firstLI.parentElement.tagName) ? firstLI.parentElement : null;
+
+  if (firstList && firstList.tagName === target) {
+    // Aktif listede: seçili maddeleri listeden çıkar.
+    const selectedLIs = new Set<HTMLElement>(blocks.filter((b) => b.tagName === 'LI') as HTMLElement[]);
+    if (!selectedLIs.size && firstLI) selectedLIs.add(firstLI);
+    const lists = new Set<HTMLElement>();
+    for (const li of selectedLIs) {
+      if (li.parentElement && [ 'UL', 'OL' ].includes(li.parentElement.tagName)) {
+        if (li.parentElement.tagName === target) lists.add(li.parentElement);
+      }
+    }
+    for (const list of lists) {
+      const items = new Set([...selectedLIs].filter((li) => li.parentElement === list));
+      if (items.size) noteRebuildListWithout(list, items);
+    }
+  } else if (firstList) {
+    // Diğer liste türünden hedef türe çevir.
+    const lists = new Set<HTMLElement>();
+    for (const b of blocks) {
+      if (b.tagName === 'LI' && b.parentElement && [ 'UL', 'OL' ].includes(b.parentElement.tagName)) lists.add(b.parentElement);
+    }
+    for (const list of lists) {
+      const repl = document.createElement(target.toLowerCase());
+      while (list.firstChild) repl.append(list.firstChild);
+      list.replaceWith(repl);
+    }
+  } else {
+    // Düz blokları hedef listeye dönüştür; ardışık bloklar tek listede birleşir.
+    const selected = new Set<HTMLElement>(blocks.filter((b) => b.tagName !== 'LI'));
+    let currentList: HTMLElement | null = null;
+    for (const block of [...selected]) {
+      if (!block.parentNode) continue;
+      const list = document.createElement(target.toLowerCase());
+      const li = document.createElement('li');
+      while (block.firstChild) li.append(block.firstChild);
+      if (!li.firstChild) li.append(document.createElement('br'));
+      list.append(li);
+      block.replaceWith(list);
+      if (currentList && currentList.nextSibling === list) {
+        while (list.firstChild) currentList.append(list.firstChild);
+        list.remove();
+      } else {
+        currentList = list;
+      }
+    }
+    // Zaten başka listede olan seçili maddeler varsa türünü değiştir.
+    const otherLists = new Set<HTMLElement>();
+    for (const b of blocks) {
+      if (b.tagName === 'LI' && b.parentElement && [ 'UL', 'OL' ].includes(b.parentElement.tagName) && b.parentElement.tagName !== target) otherLists.add(b.parentElement);
+    }
+    for (const list of otherLists) {
+      const repl = document.createElement(target.toLowerCase());
+      while (list.firstChild) repl.append(list.firstChild);
+      list.replaceWith(repl);
+    }
+  }
+
+  setNoteSelectionOffsets(start, end);
+  afterNoteEdit();
 }
 
 function applyNoteBlock(tag: string): void {
-  let current = '';
-  try {
-    current = String(document.queryCommandValue('formatBlock') || '').toLowerCase();
-  } catch {
-    current = '';
-  }
-  const target = current === tag ? 'p' : tag;
   restoreNoteSelection();
-  try {
-    document.execCommand('styleWithCSS', false, 'false');
-    document.execCommand('formatBlock', false, target);
-  } catch {
-    /* yoksay */
-  }
-  saveNoteSelection();
-  updateNoteToolbar();
-  syncNoteEmptyState();
+  const range = currentNoteRange();
+  if (!range) return;
+  const block = noteAncestorMatching(range.startContainer, ['H1', 'H2', 'H3']);
+  const current = block ? block.tagName.toLowerCase() : 'p';
+  const target = current === tag ? 'p' : tag;
+  noteEditor.focus({ preventScroll: true });
+  runNativeNoteCommand('formatBlock', target);
+  afterNoteEdit();
 }
 
-function openNoteDialog(): void {
-  if (!selection) return;
-  noteEditor.innerHTML = sanitizeRichNote(draft.note);
+function clearNoteFormatting(): void {
+  restoreNoteSelection();
+  const range = currentNoteRange();
+  if (!range) return;
+  const offs = rangeToNoteOffsets(range);
+  if (!offs) return;
+  const text = noteEditor.textContent ?? '';
+  let start = offs.start;
+  let end = offs.end;
+  let collapsedCaret: number | null = null;
+  if (start === end) {
+    collapsedCaret = start;
+    const word = noteWordRangeAt(text, start);
+    if (word) {
+      start = word.start;
+      end = word.end;
+    }
+  }
+  noteEditor.focus({ preventScroll: true });
+
+  const clearInlineRange = (s: number, e: number): void => {
+    if (e <= s) return;
+    setNoteSelectionOffsets(s, e);
+    noteEditor.focus({ preventScroll: true });
+    runNativeNoteCommand('removeFormat');
+    setNoteSelectionOffsets(s, e);
+    noteEditor.focus({ preventScroll: true });
+    noteTransformRange(s, e, (fragment) => stripAllNoteInline(fragment));
+  };
+
+  if (end > start) {
+    const targets = noteLeafBlocks()
+      .map((b) => ({ el: b.el, start: Math.max(start, b.start), end: Math.min(end, b.end) }))
+      .filter((t) => t.end > t.start);
+    for (const t of targets) {
+      const el = t.el;
+      if (!el.parentNode) continue;
+      if (el.tagName === 'LI' && el.parentElement && ['UL', 'OL'].includes(el.parentElement.tagName)) {
+        noteRebuildListWithout(el.parentElement, new Set([el]));
+      } else if (el.tagName === 'H1' || el.tagName === 'H2' || el.tagName === 'H3' || el.tagName === 'DIV') {
+        const p = document.createElement('p');
+        while (el.firstChild) p.append(el.firstChild);
+        el.replaceWith(p);
+      }
+    }
+    const ranges = targets.length ? targets.map((t) => ({ start: t.start, end: t.end })) : [{ start, end }];
+    for (const r of ranges) clearInlineRange(r.start, r.end);
+    for (const empty of [...noteEditor.querySelectorAll<HTMLElement>('p,div,ul,ol')]) {
+      if ((empty.textContent ?? '').trim().length === 0 && !empty.querySelector('br')) empty.remove();
+    }
+    fixNestedNoteLists();
+    if (collapsedCaret !== null) setNoteSelectionOffsets(collapsedCaret, collapsedCaret);
+    else setNoteSelectionOffsets(start, end);
+  } else if (collapsedCaret !== null) {
+    const r = noteOffsetsToRange(start, start);
+    const block = noteLeafBlockAtNode(noteBoundaryNode(r.startContainer, r.startOffset));
+    if (block) {
+      if (block.tagName === 'LI' && block.parentElement && ['UL', 'OL'].includes(block.parentElement.tagName)) {
+        noteRebuildListWithout(block.parentElement, new Set([block]));
+      } else if (block.tagName === 'H1' || block.tagName === 'H2' || block.tagName === 'H3' || block.tagName === 'DIV') {
+        const p = document.createElement('p');
+        while (block.firstChild) p.append(block.firstChild);
+        block.replaceWith(p);
+      }
+    }
+    setNoteSelectionOffsets(start, start);
+    noteEditor.focus({ preventScroll: true });
+    runNativeNoteCommand('removeFormat');
+    setNoteSelectionOffsets(start, start);
+    const r2 = noteOffsetsToRange(start, start);
+    const anc = r2.startContainer instanceof Text ? r2.startContainer : null;
+    if (anc && anc.data.replace(new RegExp(ZERO_WIDTH, 'g'), '').length === 0) {
+      let cur: Node | null = anc.parentNode;
+      while (cur && cur !== noteEditor) {
+        const parent = cur.parentNode;
+        if (cur instanceof HTMLElement && ['B', 'I', 'U', 'S', 'STRIKE', 'SPAN'].includes(cur.tagName)) {
+          unwrapNoteElement(cur);
+          cur = parent;
+        } else {
+          cur = cur.parentNode;
+        }
+      }
+    }
+    setNoteSelectionOffsets(collapsedCaret, collapsedCaret);
+  }
+  afterNoteEdit();
+}
+
+function syncNoteEmptyState(): void {
+  const text = (noteEditor.textContent ?? '').replace(new RegExp(ZERO_WIDTH, 'g'), '').trim();
+  const empty = text.length === 0 && !noteEditor.querySelector('li, h1, h2, h3');
+  noteEditor.classList.toggle('is-empty', empty);
+  noteClearBtn.disabled = noteDialogMode === 'edit' && empty;
+}
+
+function updateNoteToolbar(): void {
+  if (!noteDialog.open || noteDialogMode !== 'edit') return;
+  const active = new Set<NoteFormat>();
+  let blockTag = 'p';
+  let listActive: 'UL' | 'OL' | null = null;
+  let range: Range | null = null;
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    const live = sel.getRangeAt(0);
+    if (live.startContainer === noteEditor || noteEditor.contains(live.startContainer)) range = live;
+  }
+  if (!range && noteSavedRange && (noteSavedRange.startContainer === noteEditor || noteEditor.contains(noteSavedRange.startContainer))) {
+    range = noteSavedRange;
+  }
+  if (range) {
+    const anchor = noteBoundaryNode(range.startContainer, range.startOffset);
+    const offs = rangeToNoteOffsets(range);
+    if (offs) {
+      if (offs.start === offs.end) {
+        for (const fmt of NOTE_FORMATS) {
+          if (noteAncestorWithFormat(anchor, fmt)) active.add(fmt);
+        }
+      } else {
+        for (const fmt of NOTE_FORMATS) {
+          if (noteSelectionAllFormatted(offs.start, offs.end, fmt)) active.add(fmt);
+        }
+      }
+    }
+    const heading = noteAncestorMatching(anchor, ['H1', 'H2', 'H3']);
+    if (heading) blockTag = heading.tagName.toLowerCase();
+    const li = noteAncestorMatching(anchor, ['LI']);
+    if (li?.parentElement?.tagName === 'UL') listActive = 'UL';
+    else if (li?.parentElement?.tagName === 'OL') listActive = 'OL';
+  }
+  noteToolbar.querySelectorAll<HTMLButtonElement>('[data-note-cmd]').forEach((btn) => {
+    const cmd = btn.dataset.noteCmd ?? '';
+    let on = false;
+    if (cmd === 'bold') on = active.has('bold');
+    else if (cmd === 'italic') on = active.has('italic');
+    else if (cmd === 'underline') on = active.has('underline');
+    else if (cmd === 'strikeThrough') on = active.has('strike');
+    else if (cmd === 'insertUnorderedList') on = listActive === 'UL';
+    else if (cmd === 'insertOrderedList') on = listActive === 'OL';
+    if (cmd === 'clearFormat') {
+      btn.classList.remove('is-active');
+      btn.setAttribute('aria-pressed', 'false');
+      return;
+    }
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+  noteToolbar.querySelectorAll<HTMLButtonElement>('[data-note-block]').forEach((btn) => {
+    const on = (btn.dataset.noteBlock ?? 'p') === blockTag;
+    btn.classList.toggle('is-active', on);
+    btn.setAttribute('aria-pressed', String(on));
+  });
+}
+
+function applyNoteCommand(command: string): void {
+  if (command === 'bold') toggleInlineFormat('bold');
+  else if (command === 'italic') toggleInlineFormat('italic');
+  else if (command === 'underline') toggleInlineFormat('underline');
+  else if (command === 'strikeThrough') toggleInlineFormat('strike');
+  else if (command === 'insertUnorderedList' || command === 'insertOrderedList') runNoteListCommand(command);
+  else if (command === 'clearFormat') clearNoteFormatting();
+}
+
+function captureNoteSnapshot(): NoteHistorySnapshot {
+  const offs = noteSelectionOffsets();
+  return { html: noteEditor.innerHTML, start: offs.start, end: offs.end };
+}
+
+function resetNoteHistory(): void {
+  noteHistory = [captureNoteSnapshot()];
+  noteHistoryIndex = 0;
+}
+
+function pushNoteHistory(): void {
+  const snap = captureNoteSnapshot();
+  const cur = noteHistory[noteHistoryIndex];
+  if (cur && cur.html === snap.html) {
+    cur.start = snap.start;
+    cur.end = snap.end;
+    return;
+  }
+  noteHistory = noteHistory.slice(0, noteHistoryIndex + 1);
+  noteHistory.push(snap);
+  if (noteHistory.length > 120) noteHistory.shift();
+  noteHistoryIndex = noteHistory.length - 1;
+}
+
+function applyNoteSnapshot(index: number): void {
+  if (index < 0 || index >= noteHistory.length) return;
+  noteHistoryIndex = index;
+  const snap = noteHistory[index];
+  noteEditor.innerHTML = snap.html;
+  noteEditor.normalize();
+  setNoteSelectionOffsets(snap.start, snap.end);
+  syncNoteEmptyState();
+  updateNoteToolbar();
+}
+
+function undoNote(): void {
+  if (noteHistoryIndex > 0) applyNoteSnapshot(noteHistoryIndex - 1);
+}
+
+function redoNote(): void {
+  if (noteHistoryIndex < noteHistory.length - 1) applyNoteSnapshot(noteHistoryIndex + 1);
+}
+
+function afterNoteEdit(): void {
+  cleanupNoteDomPreserveSelection();
+  saveNoteSelection();
+  pushNoteHistory();
+  syncNoteEmptyState();
+  updateNoteToolbar();
+}
+
+/* ---------- Not önizlemesi (postit) & görüntüleme/düzenleme modu ---------- */
+
+function renderNotePreview(): void {
+  const note = sanitizeRichNote(draft.note);
+  const hasNote = note.length > 0;
+  noteTrigger.classList.toggle('has-note', hasNote);
+  notePreview.classList.toggle('is-empty', !hasNote);
+  notePreview.classList.toggle('is-postit', hasNote);
+  if (hasNote) {
+    notePreview.innerHTML = note;
+    const plain = notePlainText(note);
+    noteTrigger.setAttribute('aria-label', `${t('note.openView')}: ${plain.slice(0, 140)} · ${t('note.editHint')}`);
+  } else {
+    notePreview.textContent = t('editor.notePlaceholder');
+    noteTrigger.setAttribute('aria-label', t('editor.notePlaceholder'));
+  }
+}
+
+function setNoteDialogMode(mode: NoteDialogMode): void {
+  noteDialogMode = mode;
+  const editing = mode === 'edit';
+  noteToolbar.hidden = !editing;
+  noteEditor.hidden = !editing;
+  noteEditActions.hidden = !editing;
+  noteView.hidden = editing;
+  noteViewActions.hidden = editing;
+  noteDialog.classList.toggle('is-view', !editing);
+  noteDialog.classList.toggle('is-edit', editing);
+  if (!editing) {
+    noteClearBtn.disabled = false;
+  }
+}
+
+function enterNoteEditMode(): void {
+  noteEditor.innerHTML = normalizeNoteContent(draft.note);
   noteSavedRange = null;
+  setNoteDialogMode('edit');
   syncNoteEmptyState();
   noteToolbar.querySelectorAll<HTMLButtonElement>('.note-tool').forEach((btn) => {
     btn.classList.remove('is-active');
     btn.setAttribute('aria-pressed', 'false');
   });
-  openDialog(noteDialog);
   window.requestAnimationFrame(() => {
     noteEditor.focus({ preventScroll: true });
-    restoreNoteSelection();
-    saveNoteSelection();
+    const end = noteTextLength();
+    setNoteSelectionOffsets(end, end);
+    resetNoteHistory();
     updateNoteToolbar();
+    syncNoteEmptyState();
   });
+}
+
+function openNoteDialog(): void {
+  if (!selection) return;
+  const note = sanitizeRichNote(draft.note);
+  if (note) {
+    noteViewContent.innerHTML = note;
+    setNoteDialogMode('view');
+    openDialog(noteDialog);
+    window.requestAnimationFrame(() => {
+      noteCloseBtn.focus({ preventScroll: true });
+    });
+    return;
+  }
+  setNoteDialogMode('edit');
+  openDialog(noteDialog);
+  enterNoteEditMode();
 }
 
 function closeNoteDialog(): void {
@@ -1972,11 +2932,79 @@ function saveNoteDialog(): void {
 }
 
 function clearNoteDialog(): void {
+  if (noteDialogMode === 'view') {
+    draft.note = '';
+    closeNoteDialog();
+    renderNotePreview();
+    if (selection) renderEditor({ live: true });
+    return;
+  }
   noteEditor.innerHTML = '';
   noteSavedRange = null;
+  noteEditor.focus({ preventScroll: true });
+  setNoteSelectionOffsets(0, 0);
+  resetNoteHistory();
   syncNoteEmptyState();
-  restoreNoteSelection();
   updateNoteToolbar();
+}
+
+function insertNotePlainText(text: string): void {
+  if (!text) return;
+  restoreNoteSelection();
+  let inserted = false;
+  try {
+    inserted = document.execCommand('insertText', false, text);
+  } catch {
+    inserted = false;
+  }
+  if (!inserted) {
+    const offs = noteSelectionOffsets();
+    const range = noteOffsetsToRange(offs.start, offs.end);
+    range.deleteContents();
+    const lines = text.split('\n');
+    const frag = document.createDocumentFragment();
+    lines.forEach((line, i) => {
+      if (i > 0) frag.append(document.createElement('br'));
+      frag.append(document.createTextNode(line));
+    });
+    range.insertNode(frag);
+    setNoteSelectionOffsets(offs.start + text.length, offs.start + text.length);
+  }
+  saveNoteSelection();
+  afterNoteEdit();
+}
+
+function handleNoteEditorKeyDown(event: KeyboardEvent): void {
+  const mod = event.metaKey || event.ctrlKey;
+  if (mod && !event.altKey) {
+    const key = event.key.toLowerCase();
+    if (key === 'z') {
+      event.preventDefault();
+      if (event.shiftKey) redoNote();
+      else undoNote();
+      return;
+    }
+    if (key === 'y') {
+      event.preventDefault();
+      redoNote();
+      return;
+    }
+    if (key === 'b') {
+      event.preventDefault();
+      toggleInlineFormat('bold');
+      return;
+    }
+    if (key === 'i') {
+      event.preventDefault();
+      toggleInlineFormat('italic');
+      return;
+    }
+    if (key === 'u') {
+      event.preventDefault();
+      toggleInlineFormat('underline');
+      return;
+    }
+  }
 }
 
 /* ---------- Bitiş saati menüsü (yukarı açılır, sayfaya bağlı) ---------- */
@@ -2723,6 +3751,14 @@ function bindEvents(): void {
   sharedHub.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     const target = event.target;
+    const renameBtn = target.closest<HTMLButtonElement>('[data-share-rename]');
+    if (renameBtn) {
+      event.preventDefault();
+      event.stopPropagation();
+      startCardRename(renameBtn.dataset.shareRename ?? '');
+      return;
+    }
+    if (target.closest('.share-card-title.is-editing')) return;
     const card = target.closest<HTMLButtonElement>('[data-share-id]');
     if (card) {
       selectSharedWeek(card.dataset.shareId ?? '');
@@ -2765,23 +3801,89 @@ function bindEvents(): void {
       void setActiveShareMemberRole(target.dataset.memberRole, target.value === 'editor' ? 'editor' : 'viewer');
     }
   });
-  // Tahta başlığındaki yeniden adlandırma denetimleri
+  // Kart üzerindeki başlığı doğrudan düzenleme
+  const cardTitleFromEvent = (event: Event): HTMLElement | null => {
+    const target = event.target;
+    if (target instanceof HTMLElement && target.classList.contains('share-card-title') && target.isContentEditable) return target;
+    return null;
+  };
+  sharedHub.addEventListener('input', (event) => {
+    const el = cardTitleFromEvent(event);
+    if (!el) return;
+    truncateInlineTitle(el, 60);
+    cardRenameDraft = el.textContent ?? '';
+  });
+  sharedHub.addEventListener('paste', (event) => {
+    const el = cardTitleFromEvent(event);
+    if (!el) return;
+    event.preventDefault();
+    if (insertPlainTitleText(el, event.clipboardData?.getData('text/plain') ?? '', 60)) {
+      cardRenameDraft = el.textContent ?? '';
+    }
+  });
+  sharedHub.addEventListener('beforeinput', (event) => {
+    const el = cardTitleFromEvent(event);
+    if (!el) return;
+    if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+      event.preventDefault();
+      const id = el.dataset.cardTitleEdit ?? '';
+      void saveCardShareTitle(id);
+    }
+  });
+  sharedHub.addEventListener('keydown', (event) => {
+    const el = cardTitleFromEvent(event);
+    if (!el) return;
+    if (event.isComposing) return;
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      void saveCardShareTitle(el.dataset.cardTitleEdit ?? '');
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      cancelCardRename();
+    }
+  });
+  sharedHub.addEventListener('focusout', (event) => {
+    const el = cardTitleFromEvent(event);
+    if (!el) return;
+    const id = el.dataset.cardTitleEdit ?? '';
+    if (editingCardShareId === id) void saveCardShareTitle(id, { fromBlur: true });
+  });
+
+  // Tahta başlığını doğrudan düzenleme
   boardTitleEdit.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
     const btn = event.target.closest<HTMLButtonElement>('[data-shared-action]');
     if (!btn) return;
-    const action = btn.dataset.sharedAction;
-    if (action === 'rename-share') startRenameActiveShare();
-    else if (action === 'save-title') void saveActiveShareTitle();
-    else if (action === 'cancel-title') cancelRenameActiveShare();
+    if (btn.dataset.sharedAction === 'rename-share') startRenameActiveShare();
   });
-  boardTitleEdit.addEventListener('input', (event) => {
-    const target = event.target;
-    if (target instanceof HTMLInputElement && target.id === 'shareRenameInput') renameDraft = target.value;
+  boardTitle.addEventListener('click', () => {
+    if (renamingShareId) return;
+    const room = activeSharedRoom();
+    if (room && room.ownerUid === activeUid && !boardTitle.isContentEditable) startRenameActiveShare();
   });
-  boardTitleEdit.addEventListener('keydown', (event) => {
-    const target = event.target;
-    if (!(target instanceof HTMLInputElement) || target.id !== 'shareRenameInput') return;
+  boardTitle.addEventListener('input', () => {
+    if (!renamingShareId) return;
+    truncateInlineTitle(boardTitle, 60);
+    renameDraft = boardTitle.textContent ?? '';
+  });
+  boardTitle.addEventListener('paste', (event) => {
+    if (!renamingShareId) return;
+    event.preventDefault();
+    if (insertPlainTitleText(boardTitle, event.clipboardData?.getData('text/plain') ?? '', 60)) {
+      renameDraft = boardTitle.textContent ?? '';
+    }
+  });
+  boardTitle.addEventListener('beforeinput', (event) => {
+    if (!renamingShareId) return;
+    if (event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak') {
+      event.preventDefault();
+      void saveActiveShareTitle();
+    }
+  });
+  boardTitle.addEventListener('keydown', (event) => {
+    if (!renamingShareId) return;
+    if (event.isComposing) return;
     if (event.key === 'Enter') {
       event.preventDefault();
       void saveActiveShareTitle();
@@ -2790,6 +3892,9 @@ function bindEvents(): void {
       event.stopPropagation();
       cancelRenameActiveShare();
     }
+  });
+  boardTitle.addEventListener('blur', () => {
+    if (renamingShareId && boardTitle.isContentEditable) void saveActiveShareTitle({ fromBlur: true });
   });
 
   // Google hesabı
@@ -2924,6 +4029,8 @@ function bindEvents(): void {
   noteSaveBtn.addEventListener('click', saveNoteDialog);
   noteCancelBtn.addEventListener('click', cancelNoteDialog);
   noteCloseBtn.addEventListener('click', cancelNoteDialog);
+  noteViewCloseBtn.addEventListener('click', cancelNoteDialog);
+  noteEditBtn.addEventListener('click', enterNoteEditMode);
   noteClearBtn.addEventListener('click', clearNoteDialog);
   noteDialog.addEventListener('click', (event) => {
     if (event.target === noteDialog) cancelNoteDialog();
@@ -2947,42 +4054,47 @@ function bindEvents(): void {
     const block = btn.dataset.noteBlock;
     if (block) applyNoteBlock(block);
   });
-  noteTextColor.addEventListener('input', () => applyNoteCommand('foreColor', noteTextColor.value));
-  noteHighlightColor.addEventListener('input', () => {
-    restoreNoteSelection();
-    try {
-      document.execCommand('styleWithCSS', false, 'true');
-    } catch {
-      /* yoksay */
-    }
-    let applied = false;
-    try {
-      applied = document.execCommand('hiliteColor', false, noteHighlightColor.value);
-    } catch {
-      applied = false;
-    }
-    if (!applied) {
-      try {
-        document.execCommand('backColor', false, noteHighlightColor.value);
-      } catch {
-        /* yoksay */
-      }
-    }
-    saveNoteSelection();
-    updateNoteToolbar();
-    syncNoteEmptyState();
-  });
+  noteTextColor.addEventListener('input', () => applyNoteColor('color', noteTextColor.value));
+  noteHighlightColor.addEventListener('input', () => applyNoteColor('background', noteHighlightColor.value));
   noteEditor.addEventListener('input', () => {
+    cleanupNoteDomPreserveSelection();
     saveNoteSelection();
+    pushNoteHistory();
     syncNoteEmptyState();
     updateNoteToolbar();
   });
-  noteEditor.addEventListener('keyup', saveNoteSelection);
-  noteEditor.addEventListener('mouseup', saveNoteSelection);
+  noteEditor.addEventListener('beforeinput', (event) => {
+    if (event.inputType === 'historyUndo') {
+      event.preventDefault();
+      undoNote();
+    } else if (event.inputType === 'historyRedo') {
+      event.preventDefault();
+      redoNote();
+    }
+  });
+  noteEditor.addEventListener('keydown', handleNoteEditorKeyDown);
+  noteEditor.addEventListener('paste', (event) => {
+    event.preventDefault();
+    const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\r\n?/g, '\n');
+    if (text) insertNotePlainText(text);
+  });
+  noteEditor.addEventListener('drop', (event) => {
+    event.preventDefault();
+    const text = event.dataTransfer?.getData('text/plain') ?? '';
+    if (text) insertNotePlainText(text);
+  });
+  noteEditor.addEventListener('keyup', () => {
+    saveNoteSelection();
+    updateNoteToolbar();
+  });
+  noteEditor.addEventListener('mouseup', () => {
+    saveNoteSelection();
+    updateNoteToolbar();
+  });
   document.addEventListener('selectionchange', () => {
     if (!noteDialog.open) return;
     saveNoteSelection();
-    updateNoteToolbar();
+    if (noteDialogMode === 'edit') updateNoteToolbar();
   });
 
   editorClose.addEventListener('click', () => deselect(true));
@@ -3450,12 +4562,14 @@ function handleSharedRoomsChanged(): void {
   if (activeShareId && !sharedRooms[activeShareId] && !joinGraceActive) {
     activeShareId = null;
     renamingShareId = null;
+    editingCardShareId = null;
     shareSettingsOpen = false;
     recentlyJoined = null;
     resetSharedBoardSelection(true);
     toast(t('share.toast.removed'));
   }
   if (renamingShareId && renamingShareId !== activeShareId) renamingShareId = null;
+  if (editingCardShareId && (!sharedRooms[editingCardShareId] || sharedRooms[editingCardShareId].ownerUid !== activeUid)) editingCardShareId = null;
 
   renderSharedHub();
   if (activeShareId && sharedRooms[activeShareId]) renderActiveSharedBoard({ initial: false });
@@ -3544,6 +4658,7 @@ function selectSharedWeek(shareId: string): void {
   }
   activeShareId = shareId;
   renamingShareId = null;
+  editingCardShareId = null;
   shareSettingsOpen = false;
   resetSharedBoardSelection(false);
   weekKey = room.weekKey;
@@ -3559,6 +4674,7 @@ function openJoinedSharedRoom(room: SharedRoom, options: { openSettings?: boolea
   activeShareId = room.id;
   recentlyJoined = { id: room.id, at: Date.now() };
   renamingShareId = null;
+  editingCardShareId = null;
   shareSettingsOpen = Boolean(options.openSettings);
   resetSharedBoardSelection(false);
   weekKey = room.weekKey;
@@ -3871,6 +4987,10 @@ function renderSharedHub(): void {
         </div>`
       : `<div class="shared-state shared-state-plain"><p>${escapeHtml(t('share.loading'))}</p></div>`;
   } else {
+    if (editingCardShareId) {
+      const editingRoom = sharedRooms[editingCardShareId];
+      if (!editingRoom || editingRoom.ownerUid !== activeUid) editingCardShareId = null;
+    }
     sharedList.innerHTML = rooms
       .map((item) => {
         const role = shareRoleFor(item);
@@ -3878,9 +4998,14 @@ function renderSharedHub(): void {
         const sub = item.weekKey ? formatWeekRange(parseKey(item.weekKey)) : t('share.blankSub');
         const ownerName = memberDisplayName(item, item.ownerUid);
         const hours = Object.keys(item.cells).length;
-        return `<button type="button" class="share-card tone-${sharedCardTone(item.id)}${active ? ' is-active' : ''}" data-share-id="${escapeHtml(item.id)}" aria-pressed="${active}">
-          <span class="share-card-head">
-            <span class="share-card-title">${escapeHtml(shareDisplayTitle(item))}</span>
+        const isOwner = item.ownerUid === activeUid;
+        const editingCard = isOwner && editingCardShareId === item.id;
+        const titleText = shareDisplayTitle(item);
+        const titleHtml = editingCard
+          ? `<span class="share-card-title is-editing" contenteditable="true" role="textbox" spellcheck="false" aria-label="${escapeHtml(t('share.rename.inputAria'))}" data-card-title-edit="${escapeHtml(item.id)}">${escapeHtml(cardRenameDraft)}</span>`
+          : `<span class="share-card-title">${escapeHtml(titleText)}</span>`;
+        const cardInner = `<span class="share-card-head">
+            ${titleHtml}
             <span class="role-pill role-${role}">${escapeHtml(roleShortLabel(role))}</span>
           </span>
           <span class="share-card-sub">${escapeHtml(sub)}</span>
@@ -3891,8 +5016,17 @@ function renderSharedHub(): void {
               <span>${escapeHtml(t('share.weekHoursShort', { count: hours }))}</span>
             </span>
             <span class="share-live"><i aria-hidden="true"></i>${escapeHtml(t('share.live'))}</span>
-          </span>
-        </button>`;
+          </span>`;
+        const cardMain = editingCard
+          ? `<div class="share-card-main is-editing">${cardInner}</div>`
+          : `<button type="button" class="share-card-main" data-share-id="${escapeHtml(item.id)}" aria-pressed="${active}">${cardInner}</button>`;
+        const editBtn = isOwner && !editingCard
+          ? `<button type="button" class="share-card-edit" data-share-rename="${escapeHtml(item.id)}" aria-label="${escapeHtml(t('share.rename.cardAria', { name: titleText }))}" title="${escapeHtml(t('share.rename.button'))}"><svg aria-hidden="true"><use href="#i-pencil"></use></svg></button>`
+          : '';
+        return `<div class="share-card tone-${sharedCardTone(item.id)}${active ? ' is-active' : ''}${isOwner ? ' has-edit' : ''}${editingCard ? ' is-editing' : ''}">
+          ${cardMain}
+          ${editBtn}
+        </div>`;
       })
       .join('');
   }
@@ -4061,16 +5195,12 @@ async function consumePendingShare(): Promise<void> {
 function startRenameActiveShare(): void {
   const room = activeSharedRoom();
   if (!room || room.ownerUid !== activeUid) return;
+  editingCardShareId = null;
   renamingShareId = room.id;
   renameDraft = shareDisplayTitle(room);
   renderWeekHeader();
-  requestAnimationFrame(() => {
-    const input = boardTitleEdit.querySelector<HTMLInputElement>('#shareRenameInput');
-    if (input) {
-      input.focus();
-      input.select();
-    }
-  });
+  renderSharedHub();
+  focusInlineTitle(boardTitle, true);
 }
 
 function cancelRenameActiveShare(): void {
@@ -4079,16 +5209,23 @@ function cancelRenameActiveShare(): void {
   renderWeekHeader();
 }
 
-async function saveActiveShareTitle(): Promise<void> {
+async function saveActiveShareTitle(options: { fromBlur?: boolean } = {}): Promise<void> {
   const room = activeSharedRoom();
   const mod = cloudModule;
-  if (!room || room.ownerUid !== activeUid) return;
-  const title = renameDraft.replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!room || room.ownerUid !== activeUid || renamingShareId !== room.id) return;
+  const raw = boardTitle.isContentEditable ? (boardTitle.textContent ?? '') : renameDraft;
+  const title = raw.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
   if (!title) {
     toast(t('share.rename.empty'));
+    if (options.fromBlur) {
+      renamingShareId = null;
+      renderWeekHeader();
+    } else {
+      window.requestAnimationFrame(() => focusInlineTitle(boardTitle, true));
+    }
     return;
   }
-  if (room.title === title) {
+  if (title === shareDisplayTitle(room)) {
     renamingShareId = null;
     renderWeekHeader();
     return;
@@ -4100,15 +5237,88 @@ async function saveActiveShareTitle(): Promise<void> {
   const previous = room.title;
   room.title = title;
   renamingShareId = null;
-  renderSharedHub();
   renderWeekHeader();
+  renderSharedHub();
+  try {
+    await mod.updateShareTitle(room.id, title);
+    toast(t('share.rename.done'));
+  } catch (error) {
+    room.title = previous;
+    renderWeekHeader();
+    renderSharedHub();
+    toast(friendlyShareError(error));
+  }
+}
+
+/* ---------- Paylaşım kartından doğrudan ad değiştirme ---------- */
+
+function startCardRename(shareId: string): void {
+  if (!IS_SHARED_PAGE) return;
+  const room = sharedRooms[shareId];
+  if (!room || room.ownerUid !== activeUid) return;
+  if (renamingShareId) {
+    renamingShareId = null;
+    renderWeekHeader();
+  }
+  editingCardShareId = shareId;
+  cardRenameDraft = shareDisplayTitle(room);
+  renderSharedHub();
+  const el = sharedList.querySelector<HTMLElement>('.share-card-title.is-editing');
+  if (el) {
+    el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    focusInlineTitle(el, true);
+  }
+}
+
+function cancelCardRename(): void {
+  if (!editingCardShareId) return;
+  editingCardShareId = null;
+  renderSharedHub();
+}
+
+async function saveCardShareTitle(shareId: string, options: { fromBlur?: boolean } = {}): Promise<void> {
+  if (!editingCardShareId || editingCardShareId !== shareId) return;
+  const room = sharedRooms[shareId];
+  const mod = cloudModule;
+  if (!room || room.ownerUid !== activeUid) {
+    editingCardShareId = null;
+    renderSharedHub();
+    return;
+  }
+  const el = sharedList.querySelector<HTMLElement>('.share-card-title.is-editing');
+  const raw = el ? (el.textContent ?? '') : cardRenameDraft;
+  const title = raw.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!title) {
+    toast(t('share.rename.empty'));
+    if (options.fromBlur) {
+      editingCardShareId = null;
+      renderSharedHub();
+    } else if (el) {
+      window.requestAnimationFrame(() => focusInlineTitle(el, true));
+    }
+    return;
+  }
+  if (title === shareDisplayTitle(room)) {
+    editingCardShareId = null;
+    renderSharedHub();
+    return;
+  }
+  if (!mod) {
+    toast(t('share.err.network'));
+    return;
+  }
+  const previous = room.title;
+  room.title = title;
+  editingCardShareId = null;
+  renderSharedHub();
+  if (activeShareId === shareId) renderWeekHeader();
   try {
     await mod.updateShareTitle(room.id, title);
     toast(t('share.rename.done'));
   } catch (error) {
     room.title = previous;
     renderSharedHub();
-    renderWeekHeader();
+    if (activeShareId === shareId) renderWeekHeader();
     toast(friendlyShareError(error));
   }
 }
@@ -4357,6 +5567,17 @@ function init(): void {
       /* yoksay */
     }
     window.setTimeout(() => openAccountPopover(), 450);
+  }
+
+  if (syncRequested) {
+    pendingSyncToast = true;
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('sync');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+    } catch {
+      /* yoksay */
+    }
   }
 
   if (loaded.error) {

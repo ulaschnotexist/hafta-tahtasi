@@ -67,6 +67,16 @@
     <path d="M6 3.5h8.5L18 7v13.5H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
     <path d="M9 11h6M9 14.5h6M9 18h3.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
   </symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24">
+    <path d="M19.2 8.4A8 8 0 0 0 5.3 7M4.8 15.6A8 8 0 0 0 18.7 17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+    <path d="M19.5 4.2v4.4h-4.4M4.5 19.8v-4.4h4.4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24">
+    <path d="M10 4.5H6.2A1.7 1.7 0 0 0 4.5 6.2v11.6a1.7 1.7 0 0 0 1.7 1.7H10M15.5 8l4 4-4 4M19 12H9.5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24">
+    <path d="M4.2 15.2l8.9-8.9a2 2 0 0 1 2.8 0l1.8 1.8a2 2 0 0 1 0 2.8l-6.6 6.6H7.4l-3.2-2.3zM9.8 9.6l4.6 4.6M12.6 17.5h6.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+  </symbol>
   <symbol id="i-google" viewBox="0 0 48 48">
     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
     <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
@@ -92,11 +102,15 @@
         <span class="account-btn-icon" id="accountBtnIcon" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
         <span class="account-btn-label" id="accountBtnLabel" data-i18n="auth.login">Giriş yap</span>
       </button>
-      <div class="account-pop" id="accountPop" hidden>
+      <div class="account-pop menu-pop" id="accountPop" hidden>
         <div class="account-guest" id="accountGuest">
-          <span class="account-pop-badge" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
-          <b class="account-pop-title" data-i18n="auth.pop.title">Giriş yap</b>
-          <p class="account-pop-text" data-i18n="auth.pop.text">İlerlemeni kaybetmemek için giriş yap.</p>
+          <div class="account-guest-head">
+            <span class="account-pop-badge" aria-hidden="true"><svg><use href="#i-google"></use></svg></span>
+            <div>
+              <b class="account-pop-title" data-i18n="auth.pop.title">Giriş yap</b>
+              <p class="account-pop-text" data-i18n="auth.pop.text">İlerlemeni kaybetmemek için giriş yap.</p>
+            </div>
+          </div>
           <button class="btn btn-ink account-main-btn" id="signInBtn" type="button">
             <svg class="account-google" aria-hidden="true"><use href="#i-google"></use></svg>
             <span id="signInBtnText" data-i18n="auth.continueGoogle">Google ile devam et</span>
@@ -108,10 +122,20 @@
             <span class="account-id-text"><b id="accountName">—</b><small id="accountEmail">—</small></span>
           </div>
           <p class="account-cloud" id="accountCloud"><i aria-hidden="true"></i><span id="accountCloudText">…</span></p>
+          <hr class="menu-rule" />
           <div class="account-actions">
-            <a class="account-action" href="./profil.html" data-i18n="menu.profile">Profil</a>
-            <button class="account-action" id="syncNowBtn" type="button" data-i18n="auth.syncNow">Şimdi eşitle</button>
-            <button class="account-action account-action-danger" id="signOutBtn" type="button" data-i18n="auth.signOut">Çıkış yap</button>
+            <a class="menu-item account-action" href="./profil.html">
+              <span class="menu-item-icon" aria-hidden="true"><svg><use href="#i-user"></use></svg></span>
+              <span><b data-i18n="menu.profile">Profil</b><small data-i18n="menu.profile.sub">İsim ve fotoğraf</small></span>
+            </a>
+            <button class="menu-item account-action" id="syncNowBtn" type="button">
+              <span class="menu-item-icon" aria-hidden="true"><svg><use href="#i-sync"></use></svg></span>
+              <span><b id="syncNowLabel" data-i18n="auth.syncNow">Şimdi eşitle</b><small data-i18n="auth.syncNow.sub">Haftaları hemen eşitle</small></span>
+            </button>
+            <button class="menu-item menu-item-danger account-action account-action-danger" id="signOutBtn" type="button">
+              <span class="menu-item-icon" aria-hidden="true"><svg><use href="#i-logout"></use></svg></span>
+              <span><b data-i18n="auth.signOut">Çıkış yap</b><small data-i18n="auth.signOut.sub">Bu cihazdaki oturumu kapat</small></span>
+            </button>
           </div>
         </div>
       </div>
@@ -366,33 +390,38 @@
   <div class="modal-card note-card">
     <div class="modal-head">
       <div>
-        <p class="eyebrow" data-i18n="note.eyebrow">Not</p>
+        <p class="eyebrow" id="noteEyebrow" data-i18n="note.eyebrow">Not</p>
         <h2 id="noteDialogTitle" data-i18n="note.title">Aktivite notu</h2>
       </div>
       <button class="icon-btn icon-btn-sm" id="noteCloseBtn" type="button" aria-label="Close" data-i18n-attr="aria-label:common.close">
         <svg><use href="#i-close"></use></svg>
       </button>
     </div>
+    <div class="note-view" id="noteView" hidden>
+      <div class="note-paper note-paper-view">
+        <div class="note-paper-content" id="noteViewContent"></div>
+      </div>
+    </div>
     <div class="note-toolbar" id="noteToolbar" role="toolbar" aria-label="Text formatting" data-i18n-attr="aria-label:note.toolbarAria">
-      <div class="note-tool-group">
+      <div class="note-tool-group" role="group">
         <button type="button" data-note-cmd="bold" class="note-tool" title="Bold" aria-label="Bold" data-i18n-attr="title:note.bold;aria-label:note.bold"><b>B</b></button>
         <button type="button" data-note-cmd="italic" class="note-tool" title="Italic" aria-label="Italic" data-i18n-attr="title:note.italic;aria-label:note.italic"><i>I</i></button>
         <button type="button" data-note-cmd="underline" class="note-tool" title="Underline" aria-label="Underline" data-i18n-attr="title:note.underline;aria-label:note.underline"><u>U</u></button>
         <button type="button" data-note-cmd="strikeThrough" class="note-tool" title="Strikethrough" aria-label="Strikethrough" data-i18n-attr="title:note.strike;aria-label:note.strike"><s>S</s></button>
       </div>
       <span class="note-tool-sep" aria-hidden="true"></span>
-      <div class="note-tool-group">
+      <div class="note-tool-group" role="group">
         <button type="button" data-note-block="h1" class="note-tool note-tool-text" title="Heading" aria-label="Heading" data-i18n-attr="title:note.h1;aria-label:note.h1">H1</button>
         <button type="button" data-note-block="h2" class="note-tool note-tool-text" title="Subheading" aria-label="Subheading" data-i18n-attr="title:note.h2;aria-label:note.h2">H2</button>
         <button type="button" data-note-block="p" class="note-tool note-tool-text" title="Body text" aria-label="Body text" data-i18n-attr="title:note.paragraph;aria-label:note.paragraph">¶</button>
       </div>
       <span class="note-tool-sep" aria-hidden="true"></span>
-      <div class="note-tool-group">
+      <div class="note-tool-group" role="group">
         <button type="button" data-note-cmd="insertUnorderedList" class="note-tool note-tool-text" title="Bulleted list" aria-label="Bulleted list" data-i18n-attr="title:note.bulletList;aria-label:note.bulletList">•≡</button>
         <button type="button" data-note-cmd="insertOrderedList" class="note-tool note-tool-text" title="Numbered list" aria-label="Numbered list" data-i18n-attr="title:note.numberList;aria-label:note.numberList">1.</button>
       </div>
       <span class="note-tool-sep" aria-hidden="true"></span>
-      <div class="note-tool-group">
+      <div class="note-tool-group" role="group">
         <label class="note-color-tool" title="Text colour" data-i18n-attr="title:note.textColor">
           <span class="note-color-glyph" aria-hidden="true">A</span>
           <input type="color" id="noteTextColor" value="#171512" aria-label="Text colour" title="Text colour" data-i18n-attr="aria-label:note.textColor;title:note.textColor" />
@@ -401,15 +430,23 @@
           <span class="note-color-glyph" aria-hidden="true">A</span>
           <input type="color" id="noteHighlightColor" value="#fff1a8" aria-label="Highlight colour" title="Highlight colour" data-i18n-attr="aria-label:note.highlight;title:note.highlight" />
         </label>
-        <button type="button" data-note-cmd="removeFormat" class="note-tool note-tool-text" title="Clear formatting" aria-label="Clear formatting" data-i18n-attr="title:note.clearFormat;aria-label:note.clearFormat">Tx</button>
+        <button type="button" data-note-cmd="clearFormat" class="note-tool note-tool-erase" title="Clear formatting" aria-label="Clear formatting" data-i18n-attr="title:note.clearFormat;aria-label:note.clearFormat">
+          <svg aria-hidden="true"><use href="#i-eraser"></use></svg>
+        </button>
       </div>
     </div>
     <div class="note-editor" id="noteEditor" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="true" data-placeholder="Start writing…" aria-label="Note content" data-i18n-attr="data-placeholder:note.placeholder;aria-label:note.editorAria"></div>
     <div class="note-actions">
       <button type="button" class="note-clear-btn" id="noteClearBtn" data-i18n="note.clear">Notu temizle</button>
       <span class="note-actions-spacer"></span>
-      <button type="button" class="btn btn-ghost btn-sm" id="noteCancelBtn" data-i18n="common.cancel">Vazgeç</button>
-      <button type="button" class="btn btn-ink btn-sm" id="noteSaveBtn" data-i18n="note.save">Notu kaydet</button>
+      <div class="note-actions-group" id="noteEditActions">
+        <button type="button" class="btn btn-ghost btn-sm" id="noteCancelBtn" data-i18n="common.cancel">Vazgeç</button>
+        <button type="button" class="btn btn-ink btn-sm" id="noteSaveBtn" data-i18n="note.save">Notu kaydet</button>
+      </div>
+      <div class="note-actions-group" id="noteViewActions" hidden>
+        <button type="button" class="btn btn-ghost btn-sm" id="noteViewCloseBtn" data-i18n="common.close">Kapat</button>
+        <button type="button" class="btn btn-ink btn-sm" id="noteEditBtn" data-i18n="note.edit">Düzenle</button>
+      </div>
     </div>
   </div>
 </dialog>
